@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seja testador — Nexus Financy IA</title>
-<meta name="description" content="Ajude a testar o Nexus Financy IA antes do lançamento na Play Store. Leva menos de 1 minuto.">
+<title>Garanta sua vaga de testador — Nexus Financy IA</title>
+<meta name="description" content="Garanta sua vaga para testar o Nexus Financy IA em 2027. Leva menos de 1 minuto.">
 <style>
 :root {
   --bg: #f5f8fb; --surface: #ffffff; --surface-2: #eef3f8; --border: #d9e2ec;
@@ -75,21 +75,21 @@ input.bad, select.bad { border-color: var(--danger); background: var(--danger-so
   <div class="brand">Nexus Financy <b>IA</b></div>
 
   <header class="hero">
-    <span class="eyebrow">Vagas limitadas · 20 testadores</span>
-    <h1>Ajude a testar meu app antes do lançamento 🚀</h1>
-    <p class="lead">Estou lançando um app de finanças pessoais na Play Store e preciso de pessoas reais para testá-lo por 2 semanas. Leva menos de 1 minuto para se inscrever.</p>
+    <span class="eyebrow">Vagas limitadas · 20 testadores · testes em 2027</span>
+    <h1>Garanta sua vaga para testar meu app em 2027 🚀</h1>
+    <p class="lead">Estou lançando um app de finanças pessoais na Play Store e preciso de pessoas reais para testá-lo por 2 semanas. O grupo do WhatsApp e os testes começam em <b>2027</b>, mas você já pode <b>garantir a sua vaga agora</b> para eu ir me organizando. Leva menos de 1 minuto.</p>
   </header>
 
   <div class="chips" aria-label="Resumo do teste">
     <div class="chip"><b>📲 Android</b>Celular Android e conta Google (Gmail)</div>
-    <div class="chip"><b>🗓️ 14 dias</b>Deixe o app instalado e use do seu jeito</div>
-    <div class="chip"><b>💬 Feedback</b>Grupo no WhatsApp para contar erros e ideias</div>
+    <div class="chip"><b>🗓️ Em 2027</b>Teste de 14 dias, com o app instalado e usado do seu jeito</div>
+    <div class="chip"><b>💬 Grupo no WhatsApp</b>Aberto em 2027, para contar erros e ideias</div>
   </div>
 
   <main class="card">
     <form id="form" novalidate>
-      <h2>Inscrição</h2>
-      <p class="sub">Preencha e envie para mim pelo WhatsApp. Eu respondo com o link do teste.</p>
+      <h2>Garanta sua vaga</h2>
+      <p class="sub">Preencha e envie para mim pelo WhatsApp. Sua vaga fica reservada, e eu te chamo quando o grupo e o teste começarem em 2027.</p>
 
       <div class="field">
         <label class="t" for="nome">Seu nome</label>
@@ -153,7 +153,7 @@ input.bad, select.bad { border-color: var(--danger); background: var(--danger-so
 
     <section id="done" class="done" aria-live="polite" aria-labelledby="done-title">
       <div class="ok" aria-hidden="true">✓</div>
-      <h2 id="done-title">Quase lá!</h2>
+      <h2 id="done-title">Quase lá! Falta enviar sua vaga</h2>
       <p>Falta só enviar. Toque no botão abaixo e depois em <b>enviar</b> no WhatsApp, porque a mensagem só chega para mim depois disso.</p>
       <div id="summary" class="summary"></div>
       <div class="actions">
@@ -211,7 +211,7 @@ function validate() {
 function message() {
   const v = (n) => form.elements[n].value.trim();
   const lines = [
-    "Quero ser testador do Nexus Financy IA! 🚀",
+    "Quero garantir minha vaga para testar o Nexus Financy IA em 2027! 🚀",
     "",
     "Nome: " + v("nome"),
     "Gmail: " + v("email"),
@@ -220,7 +220,7 @@ function message() {
   ];
   if (v("modelo")) lines.push("Celular: " + v("modelo"));
   if (v("uso")) lines.push("App financeiro atual: " + v("uso"));
-  lines.push("", "Aceito manter o app instalado por 14 dias.");
+  lines.push("", "Aceito manter o app instalado por 14 dias quando o teste começar.");
   return lines.join("\n");
 }
 
