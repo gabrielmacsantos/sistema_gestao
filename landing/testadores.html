@@ -89,7 +89,7 @@ input.bad, select.bad { border-color: var(--danger); background: var(--danger-so
   <main class="card">
     <form id="form" novalidate>
       <h2>Inscrição</h2>
-      <p class="sub">Preencha e envie para mim pelo WhatsApp ou e-mail. Eu respondo com o link do teste.</p>
+      <p class="sub">Preencha e envie para mim pelo WhatsApp. Eu respondo com o link do teste.</p>
 
       <div class="field">
         <label class="t" for="nome">Seu nome</label>
@@ -154,29 +154,27 @@ input.bad, select.bad { border-color: var(--danger); background: var(--danger-so
     <section id="done" class="done" aria-live="polite" aria-labelledby="done-title">
       <div class="ok" aria-hidden="true">✓</div>
       <h2 id="done-title">Quase lá!</h2>
-      <p>Falta só enviar. Escolha como e <b>toque em enviar</b> na tela que abrir, porque a mensagem só chega para mim depois disso.</p>
+      <p>Falta só enviar. Toque no botão abaixo e depois em <b>enviar</b> no WhatsApp, porque a mensagem só chega para mim depois disso.</p>
       <div id="summary" class="summary"></div>
       <div class="actions">
         <a id="wa" class="btn wa" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
-        <a id="mail" class="btn ghost" href="#">Enviar por e-mail</a>
         <button id="back" class="btn ghost" type="button">Voltar e editar</button>
       </div>
     </section>
   </main>
 
-  <p class="foot">Seus dados são usados só para este teste. Dúvidas? <a id="contact" href="#">Fale comigo</a>.</p>
+  <p class="foot">Seus dados são usados só para este teste. Dúvidas? <a id="contact" href="#" target="_blank" rel="noopener">Fale comigo no WhatsApp</a>.</p>
 </div>
 
 <script>
-// Preencha antes de publicar: só dígitos, com 55 + DDD (ex.: "5511912345678"). Vazio = o botão do WhatsApp some.
-const WHATSAPP_NUMBER = "";
-const EMAIL_TO = "gabrielmac.dossantos@gmail.com";
+// Preencha antes de publicar: só dígitos, com 55 + DDD (ex.: "5511912345678").
+const WHATSAPP_NUMBER = "5511986849340";
 
 const $ = (id) => document.getElementById(id);
 const form = $("form"), done = $("done");
 
-$("contact").href = "mailto:" + EMAIL_TO;
-if (!WHATSAPP_NUMBER) $("wa").hidden = true;
+$("contact").href = WHATSAPP_NUMBER ? "https://wa.me/" + WHATSAPP_NUMBER : "#";
+if (!WHATSAPP_NUMBER) { $("wa").removeAttribute("href"); $("wa").textContent = "WhatsApp não configurado"; $("wa").setAttribute("aria-disabled", "true"); }
 
 const errors = {
   nome: (v) => (v.trim().length < 2 ? "Informe seu nome." : ""),
@@ -236,7 +234,6 @@ form.addEventListener("submit", (event) => {
   const text = message();
   $("summary").textContent = text;
   if (WHATSAPP_NUMBER) $("wa").href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(text);
-  $("mail").href = "mailto:" + EMAIL_TO + "?subject=" + encodeURIComponent("Quero ser testador do Nexus Financy IA") + "&body=" + encodeURIComponent(text);
   form.hidden = true;
   done.classList.add("show");
   done.scrollIntoView({ block: "start", behavior: "smooth" });
