@@ -297,6 +297,10 @@ main { width: 100%; max-width: 1280px; margin: 0 auto; flex: 1; padding: 24px 16
 .stack > .page-head { margin-bottom: 0; }
 .grid-kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .grid-kpi > .span2 { grid-column: span 2; }
+/* Destaque no fundo que agrupa os 5 cards principais do Painel (os cards ficam como estavam). */
+.grid-kpi.kpi-group { padding: 12px; border-radius: 20px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 20%, var(--bg)) 0%, color-mix(in srgb, var(--primary) 6%, var(--bg)) 100%);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent); }
 .grid-3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .grid-3 > .span2 { grid-column: span 2; }
 .grid-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
@@ -4346,7 +4350,7 @@ function viewPainel(r) {
     ${welcome}
     ${inboxNotice()}
     ${greetingCard(m)}
-    <section class="grid-kpi" aria-label="Resumo do mês" data-tour-step="1">
+    <section class="grid-kpi kpi-group" aria-label="Resumo do mês" data-tour-step="1">
       ${metric({ label: "Entradas no mês", ic: "down", chip: "background:var(--success-c);color:var(--success)", cents: s.income, valueCls: "t-income",
         pill: delta !== null ? pill("background:var(--success-c);color:var(--success)", delta >= 0 ? "trendUp" : "trendDown", `${delta >= 0 ? "+" : ""}${fmtPct(delta)} vs. anterior`) : s.incomePending ? pill("background:var(--c);color:var(--secondary)", "", `${amountHtml(s.incomePending, "a receber")} a receber`) : "",
         meter: { r: s.income > 0 ? 1 : 0, color: "var(--success)" } })}
