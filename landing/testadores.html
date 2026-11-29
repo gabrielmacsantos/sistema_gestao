@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seja testador — Nexus Financy IA</title>
+<meta name="description" content="Ajude a testar o Nexus Financy IA antes do lançamento na Play Store. Leva menos de 1 minuto.">
+<style>
+:root {
+  --bg: #f5f8fb; --surface: #ffffff; --surface-2: #eef3f8; --border: #d9e2ec;
+  --text: #0b111e; --muted: #475569; --brand: #0f766e; --brand-ink: #ffffff; --brand-soft: rgb(15 118 110 / .1);
+  --danger: #be123c; --danger-soft: rgb(190 18 60 / .08); --wa: #15803d; --shadow: 0 12px 34px rgb(11 17 30 / .09);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b111e; --surface: #111a2e; --surface-2: #17233b; --border: #24324d;
+    --text: #e8eef7; --muted: #9fb0c6; --brand: #14b8a6; --brand-ink: #04211e; --brand-soft: rgb(20 184 166 / .14);
+    --danger: #fb7185; --danger-soft: rgb(251 113 133 / .12); --wa: #22c55e; --shadow: 0 12px 34px rgb(0 0 0 / .4);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(900px 420px at 50% -120px, var(--brand-soft), transparent), var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+.wrap { width: min(640px, 100% - 32px); margin: 0 auto; padding: 32px 0 56px; }
+.brand { font-weight: 800; letter-spacing: -.02em; font-size: 18px; }
+.brand b { color: var(--brand); }
+.hero { padding: 28px 0 22px; }
+.eyebrow { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 700; }
+h1 { font-size: clamp(30px, 7vw, 42px); line-height: 1.12; letter-spacing: -.03em; margin: 16px 0 12px; }
+.lead { color: var(--muted); margin: 0; font-size: 17px; }
+.chips { display: grid; gap: 12px; margin: 24px 0; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .chips { grid-template-columns: repeat(3, 1fr); } }
+.chip { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; font-size: 14px; color: var(--muted); }
+.chip b { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: clamp(20px, 5vw, 32px); box-shadow: var(--shadow); }
+.card h2 { margin: 0 0 4px; font-size: 21px; letter-spacing: -.02em; }
+.card .sub { margin: 0 0 22px; color: var(--muted); font-size: 15px; }
+.field { margin-bottom: 18px; }
+label.t, .legend { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.opt { font-weight: 400; color: var(--muted); font-size: 13px; }
+.hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+input[type=text], input[type=email], input[type=tel], select { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; transition: border-color .15s, box-shadow .15s; }
+input:focus-visible, select:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+input.bad, select.bad { border-color: var(--danger); background: var(--danger-soft); }
+.err { color: var(--danger); font-size: 13px; margin: 5px 0 0; min-height: 0; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.seg span { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-2); font-weight: 600; transition: all .15s; }
+.seg input:checked + span { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.seg input:focus-visible + span { box-shadow: 0 0 0 4px var(--brand-soft); }
+.check { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface-2); margin-bottom: 12px; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--brand); flex: 0 0 22px; }
+.check span { font-size: 14.5px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0; border-radius: 14px; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; text-decoration: none; transition: transform .15s, filter .15s; }
+.btn:hover { filter: brightness(1.06); }
+.btn:active { transform: scale(.98); }
+.btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.btn.primary { background: var(--brand); color: var(--brand-ink); }
+.btn.wa { background: var(--wa); color: #fff; }
+.btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.actions { display: grid; gap: 10px; margin-top: 8px; }
+.done { display: none; text-align: center; }
+.done.show { display: block; }
+.done .ok { width: 64px; height: 64px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; margin: 0 auto 14px; font-size: 32px; }
+.done p { color: var(--muted); }
+.summary { text-align: left; white-space: pre-wrap; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; font-size: 14px; color: var(--text); margin: 14px 0 18px; }
+.foot { text-align: center; color: var(--muted); font-size: 13px; margin-top: 22px; }
+.foot a { color: inherit; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Nexus Financy <b>IA</b></div>
+
+  <header class="hero">
+    <span class="eyebrow">Vagas limitadas · 20 testadores</span>
+    <h1>Ajude a testar meu app antes do lançamento 🚀</h1>
+    <p class="lead">Estou lançando um app de finanças pessoais na Play Store e preciso de pessoas reais para testá-lo por 2 semanas. Leva menos de 1 minuto para se inscrever.</p>
+  </header>
+
+  <div class="chips" aria-label="Resumo do teste">
+    <div class="chip"><b>📲 Android</b>Celular Android e conta Google (Gmail)</div>
+    <div class="chip"><b>🗓️ 14 dias</b>Deixe o app instalado e use do seu jeito</div>
+    <div class="chip"><b>💬 Feedback</b>Grupo no WhatsApp para contar erros e ideias</div>
+  </div>
+
+  <main class="card">
+    <form id="form" novalidate>
+      <h2>Inscrição</h2>
+      <p class="sub">Preencha e envie para mim pelo WhatsApp ou e-mail. Eu respondo com o link do teste.</p>
+
+      <div class="field">
+        <label class="t" for="nome">Seu nome</label>
+        <input id="nome" name="nome" type="text" autocomplete="name" placeholder="Maria Silva">
+        <p class="err" data-for="nome" role="alert"></p>
+      </div>
+
+      <div class="field">
+        <label class="t" for="email">Seu e-mail Gmail</label>
+        <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="seunome@gmail.com">
+        <p class="hint">Use o mesmo e-mail da sua Play Store: é com ele que libero o teste.</p>
+        <p class="err" data-for="email" role="alert"></p>
+      </div>
+
+      <div class="field">
+        <label class="t" for="whats">Seu WhatsApp com DDD</label>
+        <input id="whats" name="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678">
+        <p class="err" data-for="whats" role="alert"></p>
+      </div>
+
+      <div class="field" role="radiogroup" aria-labelledby="lg-android">
+        <span class="legend" id="lg-android">Você usa celular Android?</span>
+        <div class="seg">
+          <label><input type="radio" name="android" value="Sim"><span>Sim 🤖</span></label>
+          <label><input type="radio" name="android" value="Não"><span>Não</span></label>
+        </div>
+        <p class="err" data-for="android" role="alert"></p>
+      </div>
+
+      <div class="field">
+        <label class="t" for="modelo">Marca e modelo do celular <span class="opt">(opcional)</span></label>
+        <input id="modelo" name="modelo" type="text" placeholder="Samsung Galaxy A54">
+      </div>
+
+      <div class="field">
+        <label class="t" for="uso">Você já usa algum app de controle financeiro? <span class="opt">(opcional)</span></label>
+        <select id="uso" name="uso">
+          <option value="">Escolha uma opção</option>
+          <option>Sim, uso um app</option>
+          <option>Uso planilha</option>
+          <option>Não uso nada</option>
+        </select>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="compromisso" name="compromisso">
+        <span>Me comprometo a deixar o app instalado por <b>14 dias seguidos</b> e a contar o que encontrar de errado.</span>
+      </label>
+      <p class="err" data-for="compromisso" role="alert"></p>
+
+      <label class="check">
+        <input type="checkbox" id="aceite" name="aceite">
+        <span>Aceito que meu nome, e-mail e WhatsApp sejam usados <b>só</b> para o teste do app e para o grupo de feedback.</span>
+      </label>
+      <p class="err" data-for="aceite" role="alert"></p>
+
+      <div class="actions">
+        <button class="btn primary" type="submit">Continuar</button>
+      </div>
+    </form>
+
+    <section id="done" class="done" aria-live="polite" aria-labelledby="done-title">
+      <div class="ok" aria-hidden="true">✓</div>
+      <h2 id="done-title">Quase lá!</h2>
+      <p>Falta só enviar. Escolha como e <b>toque em enviar</b> na tela que abrir, porque a mensagem só chega para mim depois disso.</p>
+      <div id="summary" class="summary"></div>
+      <div class="actions">
+        <a id="wa" class="btn wa" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+        <a id="mail" class="btn ghost" href="#">Enviar por e-mail</a>
+        <button id="back" class="btn ghost" type="button">Voltar e editar</button>
+      </div>
+    </section>
+  </main>
+
+  <p class="foot">Seus dados são usados só para este teste. Dúvidas? <a id="contact" href="#">Fale comigo</a>.</p>
+</div>
+
+<script>
+// Preencha antes de publicar: só dígitos, com 55 + DDD (ex.: "5511912345678"). Vazio = o botão do WhatsApp some.
+const WHATSAPP_NUMBER = "";
+const EMAIL_TO = "gabrielmac.dossantos@gmail.com";
+
+const $ = (id) => document.getElementById(id);
+const form = $("form"), done = $("done");
+
+$("contact").href = "mailto:" + EMAIL_TO;
+if (!WHATSAPP_NUMBER) $("wa").hidden = true;
+
+const errors = {
+  nome: (v) => (v.trim().length < 2 ? "Informe seu nome." : ""),
+  email: (v) => (/^[^\s@]+@gmail\.com$/i.test(v.trim()) ? "" : "Use um e-mail Gmail válido (termina em @gmail.com)."),
+  whats: (v) => (v.replace(/\D/g, "").length >= 10 ? "" : "Informe o WhatsApp com DDD."),
+};
+
+function setError(name, message) {
+  const el = document.querySelector('[data-for="' + name + '"]');
+  if (el) el.textContent = message;
+  const input = form.elements[name];
+  const node = input && input.length === undefined ? input : null;
+  if (node && node.classList) node.classList.toggle("bad", !!message);
+}
+
+function validate() {
+  let ok = true;
+  for (const [name, check] of Object.entries(errors)) {
+    const message = check(form.elements[name].value);
+    setError(name, message);
+    if (message) ok = false;
+  }
+  const android = form.elements.android.value;
+  setError("android", android === "" ? "Escolha uma opção." : android === "Não" ? "O teste é só para Android. Obrigado pelo interesse!" : "");
+  if (android !== "Sim") ok = false;
+  for (const name of ["compromisso", "aceite"]) {
+    const missing = !form.elements[name].checked;
+    setError(name, missing ? "Marque para continuar." : "");
+    if (missing) ok = false;
+  }
+  return ok;
+}
+
+function message() {
+  const v = (n) => form.elements[n].value.trim();
+  const lines = [
+    "Quero ser testador do Nexus Financy IA! 🚀",
+    "",
+    "Nome: " + v("nome"),
+    "Gmail: " + v("email"),
+    "WhatsApp: " + v("whats"),
+    "Android: " + v("android"),
+  ];
+  if (v("modelo")) lines.push("Celular: " + v("modelo"));
+  if (v("uso")) lines.push("App financeiro atual: " + v("uso"));
+  lines.push("", "Aceito manter o app instalado por 14 dias.");
+  return lines.join("\n");
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!validate()) {
+    const first = form.querySelector(".bad, .err:not(:empty)");
+    if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+    return;
+  }
+  const text = message();
+  $("summary").textContent = text;
+  if (WHATSAPP_NUMBER) $("wa").href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(text);
+  $("mail").href = "mailto:" + EMAIL_TO + "?subject=" + encodeURIComponent("Quero ser testador do Nexus Financy IA") + "&body=" + encodeURIComponent(text);
+  form.hidden = true;
+  done.classList.add("show");
+  done.scrollIntoView({ block: "start", behavior: "smooth" });
+});
+
+form.addEventListener("input", (event) => {
+  const name = event.target.name;
+  if (errors[name]) setError(name, errors[name](event.target.value));
+  else if (name === "android") {
+    const value = form.elements.android.value;
+    setError("android", value === "Não" ? "O teste é só para Android. Obrigado pelo interesse!" : "");
+  } else if (name === "compromisso" || name === "aceite") {
+    setError(name, event.target.checked ? "" : "Marque para continuar.");
+  }
+});
+
+$("back").addEventListener("click", () => {
+  done.classList.remove("show");
+  form.hidden = false;
+});
+</script>
+</body>
+</html>
