@@ -2057,9 +2057,32 @@ const wsMemberFor = (me, now) => ({ id: me.sub, sub: me.sub, email: me.email, na
 const wsFirstName = (name) => String(name || "").trim().split(/\s+/)[0] || "";
 /** A pasted code or link to the file id: the id itself, or `...id=<id>` / `.../d/<id>/...`. */
 function wsParseInvite(text) {
-  const t = String(text || "").trim();
-  const m = /[?&#]id=([\w-]{10,})/.exec(t) || /\/d\/([\w-]{10,})/.exec(t) || /^([\w-]{10,})$/.exec(t);
+  // Pasted text often carries invisible characters, line breaks inside the code, quotes or the whole e-mail.
+  const t = String(text || "").replace(/[​-‍﻿ ]/g, " ").trim();
+  const decoded = (() => { try { return decodeURIComponent(t); } catch { return t; } })();
+  const m = /[?&#]c=[\w-]{12}\.([\w-]{10,})/i.exec(decoded)
+    || /[?&#]id=([\w-]{10,})/.exec(decoded) || /\/d\/([\w-]{10,})/.exec(decoded)
+    || /(?:^|[^0-9A-Za-z])[0-9A-HJKMNP-TV-Z]{12}\.([\w-]{10,})/i.exec(decoded)
+    || /^([\w-]{10,})$/.exec(decoded) || /(?:^|[^\w-])([\w-]{25,})(?![\w-])/.exec(decoded);
   return m ? m[1] : null;
+}
+/** A new random code for each invitation: 12 random Crockford characters, a dot and the panel's file id (what the app needs to open it). */
+function wsNewInviteCode(fileId, randomBytes) {
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let token = "";
+  for (let i = 0; i < 12; i++) token += alphabet[randomBytes[i] % 32];
+  return `${token}.${fileId}`;
+}
+const WS_WEB_URL = "https://gabrielmacsantos.github.io/sistema_gestao/";
+const WS_APP_ID = "io.github.gabrielmacsantos.minhasfinancas";
+const wsInviteWebLink = (code) => `${WS_WEB_URL}#/convite?c=${encodeURIComponent(code)}`;
+/** Link that opens the installed app (a custom scheme, which the Android manifest registers). */
+const wsInviteAppLink = (code) => `nexusfinancy://convite?c=${encodeURIComponent(code)}`;
+/** Chrome on Android only opens an app from a web page through an intent: URL. */
+const wsInviteIntentLink = (code) => `intent://convite?c=${encodeURIComponent(code)}#Intent;scheme=nexusfinancy;package=${WS_APP_ID};end`;
+/** The e-mail text Drive sends along with the share (plain text: links are linkified by the mail app). */
+function wsInviteMessage(panelName, code) {
+  return `Você foi convidado para o painel compartilhado "${panelName}" no Nexus Financy IA.\n\nAbrir no site: ${wsInviteWebLink(code)}\n\nJá tem o app instalado? Abra o link acima no celular e toque em "Abrir no app".\n\nOu, no app, vá em Perfil > Painéis compartilhados > Entrar com código e cole este código:\n${code}`;
 }
 // </workspace-core>
 
@@ -3312,7 +3335,7 @@ async function wsJoin(code) {
   } else if (String(code).trim()) throw new Error("Esse código não parece válido. Cole o código ou o link que você recebeu.");
   if (!remote) {
     id = await wsPickFile();
-    if (!id) throw new Error("Não foi possível abrir o painel. Confira se o convite foi enviado para este e-mail Google e tente de novo.");
+    if (!id) throw new Error(GOOGLE_API_KEY ? "Não foi possível abrir o painel. Confira se o convite foi enviado para este e-mail Google e tente de novo." : "O Google não liberou o painel para o app (falta a chave do seletor de arquivos). Avise o administrador do app.");
     remote = await readWorkspaceFile(id);
   }
   if (readWsList().some((w) => w.id === id)) throw new Error("Você já está neste painel.");
@@ -3323,11 +3346,12 @@ async function wsJoin(code) {
   wsSave(entry, { ...wsEmptyState(), members: [wsMemberFor(me, now)], savedAt: now });
   await switchWorkspace(entry);
 }
+const wsMakeCode = (fileId) => wsNewInviteCode(fileId, crypto.getRandomValues(new Uint8Array(12)));
 async function wsInvite(email) {
   const mail = String(email).trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) throw new Error("Digite um e-mail válido.");
   if (state.members.some((m) => m.email.toLowerCase() === mail)) throw new Error("Essa pessoa já está no painel.");
-  const note = `Convite para o painel compartilhado "${activeWs.name}" do app Nexus Financy IA. Código: ${activeWs.id} . No app, abra Perfil > Painéis compartilhados > Entrar com código.`;
+  const note = wsInviteMessage(activeWs.name, wsMakeCode(activeWs.id));
   await drive(`/files/${encodeURIComponent(activeWs.id)}/permissions?sendNotificationEmail=true&emailMessage=${encodeURIComponent(note)}&fields=id`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "user", role: "writer", emailAddress: mail }),
   });
@@ -3407,8 +3431,8 @@ function viewMembros() {
     ${owner ? `<section class="card"><h2 class="h-card">Convidar pessoa</h2>
       <p class="muted" style="margin:6px 0 12px">Digite o e-mail da conta Google da pessoa. O Google envia o convite e ela entra pelo app com o código abaixo.</p>
       <div class="field"><label for="ws-invite-email">E-mail Google</label><input class="input" id="ws-invite-email" type="email" inputmode="email" autocomplete="off" placeholder="nome@gmail.com"></div>
-      <div class="actions" style="margin-top:12px"><button class="btn btn-primary btn-sm" data-act="ws-invite">Enviar convite</button><button class="btn btn-secondary btn-sm" data-act="ws-copy-code">${icon("copy")} Copiar código</button></div>
-      <p class="hint" style="margin-top:8px">O código só abre o painel para quem foi convidado pelo e-mail.</p></section>
+      <div class="actions" style="margin-top:12px"><button class="btn btn-primary btn-sm" data-act="ws-invite">Enviar convite</button><button class="btn btn-secondary btn-sm" data-act="ws-copy-code">${icon("copy")} Copiar link do convite</button></div>
+      <p class="hint" style="margin-top:8px">Cada convite tem um código novo. Ele só abre o painel para quem foi convidado pelo e-mail.</p></section>
     <section class="card danger-zone"><h2 class="h-card" style="color:var(--danger)">Excluir painel</h2><p class="muted" style="margin:6px 0 12px">Apaga o painel para todos. Cada pessoa continua com o seu painel pessoal.</p><button class="btn btn-danger btn-sm" data-act="ws-delete">${icon("trash")} Excluir painel</button></section>` : `<section class="card"><h2 class="h-card">Sobre este painel</h2><p class="muted" style="margin-top:6px">Quem administra é ${esc(activeWs.ownerEmail || "o dono do painel")}. Você pode lançar e ver tudo; só o administrador convida e remove pessoas.</p></section>`}
   </div>`;
 }
@@ -3443,6 +3467,39 @@ function wsJoinDialog() {
   openModal({ title: "Entrar em um painel", body: `<p class="muted">Cole o código (ou o link) que a pessoa administradora enviou. Use a mesma conta Google que ela convidou.</p>${field("Código do painel", "wscode", input("wscode", "", `autocomplete="off" spellcheck="false" autofocus`))}${GOOGLE_API_KEY ? `<p class="hint">Sem o código? <a href="javascript:void 0" data-act="ws-pick">Escolher o painel no Google Drive</a>.</p>` : ""}`,
     foot: `<button type="button" class="btn btn-secondary btn-sm" data-act="close">Cancelar</button><button type="submit" class="btn btn-primary btn-sm" id="ws-go">Entrar</button>`,
     onSubmit: () => wsJoinRun(document.querySelector('#modal [name="wscode"]').value) });
+}
+// "#/convite?c=<code>" (the link in the invitation e-mail, or the app's own scheme) -> kept until the person is signed in with Google.
+const INVITE_KEY = "mf-pending-invite";
+let pendingInvite = "";
+function captureInvite() {
+  const h = location.hash;
+  if (!/^#\/?convite\b/.test(h)) return;
+  let code = (/[?&]c=([^&]+)/.exec(h) || [])[1] || "";
+  try { code = decodeURIComponent(code); } catch { /* used as typed */ }
+  if (!wsParseInvite(code)) code = "";
+  history.replaceState(null, "", href("painel"));
+  if (!code) return;
+  pendingInvite = code;
+  try { sessionStorage.setItem(INVITE_KEY, code); } catch { /* kept in memory */ }
+  // On Android Chrome with the app installed, hand the invitation to the app (it needs a tap on some versions: viewAuth shows the button).
+  if (!NATIVE && /Android/i.test(navigator.userAgent) && !sync) {
+    try { if (!sessionStorage.getItem("mf-invite-app-tried")) { sessionStorage.setItem("mf-invite-app-tried", "1"); location.href = wsInviteIntentLink(code); } } catch { /* the button is still there */ }
+  }
+}
+const takePendingInvite = () => { let code = pendingInvite; try { code = code || sessionStorage.getItem(INVITE_KEY) || ""; } catch { /* memory only */ } return code; };
+function clearPendingInvite() { pendingInvite = ""; try { sessionStorage.removeItem(INVITE_KEY); } catch { /* ignore */ } }
+let runningInvite = false;
+async function runPendingInvite() {
+  const code = takePendingInvite();
+  if (!code || runningInvite || !sync || !isGoogle() || tourState.el) return;
+  runningInvite = true;
+  try {
+    clearPendingInvite();
+    await ensureFileAccess();
+    await wsJoin(code);
+    location.hash = href("painel"); toast(`Você entrou no painel “${activeWs.name}”.`);
+  } catch (e) { toast(e.message); }
+  finally { runningInvite = false; }
 }
 async function wsJoinRun(code) {
   const btn = document.getElementById("ws-go");
@@ -4946,6 +5003,7 @@ function renderPage() {
   }
   monthIndex = null;
   captureIncoming();
+  captureInvite();
   let r = route();
   // Logged in: the auth pages lead to the app. Not logged in and not "sem conta": show the login.
   if (AUTH_PAGES.includes(r.path) && sync) { history.replaceState(null, "", href("painel")); r = route(); }
@@ -4966,6 +5024,7 @@ function renderPage() {
   scheduleReminders();
   if (drawerEl) setPageInert(true); // the redraw made new, interactive copies of what sits behind the drawer
   if (hasIncoming()) flushIncoming();
+  runPendingInvite();
   document.title = `${(ROUTES.find((x) => x.path === r.path) || extraRoute(r.path) || PROFILE_ROUTE).label} · Nexus Financy IA`;
 }
 
@@ -5359,6 +5418,10 @@ if (NATIVE) {
     else NativePlugins.App.exitApp();
   });
   NativePlugins.App?.addListener("resume", () => { checkAppUpdate(); onAppForeground(); });
+  // An invitation link opened the app (nexusfinancy://convite?c=...): the same route the web link uses.
+  const openInvite = (url) => { const m = /^nexusfinancy:\/\/convite\?(.*)$/.exec(String(url || "")); if (m) { location.hash = `#/convite?${m[1]}`; renderPage(); } };
+  NativePlugins.App?.addListener("appUrlOpen", ({ url }) => openInvite(url));
+  NativePlugins.App?.getLaunchUrl?.().then((r) => openInvite(r?.url)).catch(() => {});
   // A bank notification arrived while the app is open: bring it in right away.
   NativePlugins.BankNotifications?.addListener("queued", () => pullNativeNotifications());
 }
@@ -6126,6 +6189,7 @@ function viewAuth() {
   return `<main class="auth">
     <div class="auth-box">
       ${updateBanner()}
+      ${takePendingInvite() ? `<div class="card" role="status" style="margin-bottom:12px;text-align:center"><b>Você recebeu um convite para um painel compartilhado.</b><p class="muted" style="margin:6px 0 0">Entre com o Google, com o e-mail que foi convidado, e o painel abre sozinho.</p>${!NATIVE && /Android/i.test(navigator.userAgent) ? `<a class="btn btn-secondary btn-sm" style="margin-top:12px" href="${wsInviteIntentLink(takePendingInvite())}">Abrir no app</a>` : ""}</div>` : ""}
       <div class="auth-brand"><h1><span class="logo-full" role="img" aria-label="Nexus Financy IA"></span></h1><p class="muted">Controle financeiro pessoal</p></div>
       <div class="card auth-card">
         <h2 class="h-card" style="text-align:center">Entre para guardar seus dados</h2>
@@ -6703,7 +6767,7 @@ document.addEventListener("click", (e) => {
       try { await ensureFileAccess(); await wsInvite(box.value); box.value = ""; toast("Convite enviado. A pessoa receberá um e-mail do Google."); wsPaintPending(); }
       catch (e) { toast(e.message); } finally { el.disabled = false; }
     },
-    "ws-copy-code": () => navigator.clipboard?.writeText(activeWs.id).then(() => toast("Código copiado. Só funciona para quem você convidou pelo e-mail."), () => toast("Não foi possível copiar. Selecione e copie o código manualmente.")),
+    "ws-copy-code": () => navigator.clipboard?.writeText(wsInviteWebLink(wsMakeCode(activeWs.id))).then(() => toast("Link do convite copiado (novo a cada toque). Só abre para quem você convidou pelo e-mail."), () => toast("Não foi possível copiar. Tente de novo.")),
     "ws-remove": () => { const m = state.members.find((x) => x.id === id); if (m) confirmDialog("Remover pessoa?", `${esc(m.name || m.email)} perde o acesso a este painel agora. Os lançamentos que ela fez continuam no painel. O painel pessoal dela não muda.`, "Remover", () => { wsRemoveMember(id).then(() => toast("Pessoa removida do painel."), (e) => toast(e.message)); }); },
     "ws-leave": () => confirmDialog("Sair do painel?", "Você deixa de ver este painel. Os lançamentos que você fez continuam nele para as outras pessoas, e o seu painel pessoal não muda.", "Sair do painel", () => { wsLeave().catch((e) => toast(e.message)); }),
     "ws-delete": () => confirmDialog("Excluir o painel?", `“${esc(activeWs.name)}” será apagado para todos que participam. Não dá para desfazer.`, "Excluir painel", () => { wsDelete().catch((e) => toast(e.message)); }),

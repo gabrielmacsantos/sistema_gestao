@@ -10,7 +10,7 @@ type Rec = { id: string; updatedAt?: number; [k: string]: unknown };
 type State = Record<string, any> & { transactions: Rec[]; members: Rec[]; deleted: Record<string, number> };
 const core = new Function(
   "hasValidMoney",
-  `${block}\nreturn { wsScope, wsSnapshot, wsStampChanges, wsMerge, wsContentKey, wsSharedState, wsFileText, wsReadFile, wsIsOwner, wsRole, wsMemberFor, wsFirstName, wsParseInvite, wsItemKey };`,
+  `${block}\nreturn { wsScope, wsSnapshot, wsStampChanges, wsMerge, wsContentKey, wsSharedState, wsFileText, wsReadFile, wsIsOwner, wsRole, wsMemberFor, wsFirstName, wsParseInvite, wsItemKey, wsNewInviteCode, wsInviteWebLink, wsInviteIntentLink, wsInviteMessage };`,
 )((s: any) => !JSON.stringify(s, (k, v) => (/Cents$/.test(k) && !(Number.isInteger(v) && v >= 0) ? "BAD" : v)).includes('"BAD"')) as {
   wsScope: (base: string, id: string) => string;
   wsSnapshot: (s: State) => Record<string, string>;
@@ -26,6 +26,10 @@ const core = new Function(
   wsFirstName: (n: string) => string;
   wsParseInvite: (t: string) => string | null;
   wsItemKey: (c: string, id: string) => string;
+  wsNewInviteCode: (id: string, r: Uint8Array) => string;
+  wsInviteWebLink: (c: string) => string;
+  wsInviteIntentLink: (c: string) => string;
+  wsInviteMessage: (n: string, c: string) => string;
 };
 
 const empty = (): State => ({ version: 1, categories: [], transactions: [], recurrings: [], budgets: [], goals: [], trips: [], members: [], deleted: {}, savedAt: 0 });
@@ -176,6 +180,19 @@ describe("invite codes and names", () => {
     expect(core.wsParseInvite("https://drive.google.com/file/d/abcDEF123456/view")).toBe("abcDEF123456");
     expect(core.wsParseInvite("oi")).toBeNull();
     expect(core.wsParseInvite("")).toBeNull();
+  });
+  it("makes a different random code per invitation and reads it back, even from the whole e-mail or a link", () => {
+    const id = "1eE5jXDPtXzk-dnBiQTP0e7Ev3KQLaCdF";
+    const a = core.wsNewInviteCode(id, new Uint8Array(12).map((_, i) => i * 7));
+    const b = core.wsNewInviteCode(id, new Uint8Array(12).map((_, i) => i * 11 + 3));
+    expect(a).not.toBe(b);
+    expect(a).toMatch(/^[0-9A-HJKMNP-TV-Z]{12}\.1eE5/);
+    expect(core.wsParseInvite(a)).toBe(id);
+    expect(core.wsParseInvite(core.wsInviteWebLink(a))).toBe(id);
+    expect(core.wsParseInvite(core.wsInviteMessage("Casa", b))).toBe(id);
+    expect(core.wsParseInvite(`"${a}" ​`)).toBe(id);
+    expect(core.wsInviteWebLink(a)).toContain("#/convite?c=");
+    expect(core.wsInviteIntentLink(a)).toMatch(/^intent:\/\/convite\?c=.*scheme=nexusfinancy;package=io\.github/);
   });
   it("shows the first name", () => {
     expect(core.wsFirstName("Gabriel Macedo dos Santos")).toBe("Gabriel");

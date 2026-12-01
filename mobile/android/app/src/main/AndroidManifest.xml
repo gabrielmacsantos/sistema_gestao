@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Invitation links: nexusfinancy://convite?c=<code> (opened by the web link's "Abrir no app"). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="nexusfinancy" android:host="convite" />
+            </intent-filter>
+
         </activity>
 
         <!-- Reads bank/wallet notifications only after the user turns it on in the app (BankNotificationsPlugin). -->
