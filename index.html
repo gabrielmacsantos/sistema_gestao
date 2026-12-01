@@ -4512,7 +4512,6 @@ function auditCard(m, { list, s, dist, shares, margin }) {
       <div class="ring" role="img" aria-label="${paid}% das saídas do mês já foram pagas" style="--p:${paid}"><div><b class="num">${paid}%</b><span>Pago</span></div></div>
       <div class="audit-side">
         <div><div class="audit-line"><span>Margem segura</span><b class="num t-income">${safe}%</b></div><div class="bar"><div style="width:${safe}%;background:var(--primary)"></div></div></div>
-        <div><span class="metric-label">Distribuição de gastos:</span>${top.length ? `<ul class="audit-dist">${top.map((c, i) => `<li><span class="dot" style="background:${esc(c.color)}"></span><span class="truncate">${esc(c.name)}</span> <b class="num">${shares[i] === 0 && c.total > 0 ? "&lt;1" : shares[i]}%</b></li>`).join("")}</ul>` : `<p class="muted" style="margin-top:4px">Sem despesas neste mês.</p>`}</div>
       </div>
     </div>
     <ul class="week" aria-label="Dias da semana">${week.map((d) => `<li><button type="button" class="${auditDay === d.iso ? "on" : ""}" data-act="audit-day" data-day="${d.iso}" aria-pressed="${auditDay === d.iso}"><span>${d.label}</span><b class="num">${d.day}</b></button></li>`).join("")}</ul>
@@ -4557,8 +4556,8 @@ function viewPainel(r) {
 
   return `<div class="stack">
     ${demoBanner}
-    ${pageHead("Gestão financeira e despesas", "Acompanhe seu fluxo de caixa, compromissos fixos e gastos do mês.",
-      `${monthPicker("painel", m)}<span class="actions desk-only"><button class="btn btn-income btn-sm" data-act="new-tx" data-type="INCOME">${icon("down")} Nova entrada</button><button class="btn btn-secondary btn-sm" data-act="new-rec"><span class="t-primary" style="display:flex">${icon("calendar")}</span> Cadastrar fixo</button><button class="btn btn-primary btn-sm" data-act="new-tx">${icon("plusCircle")} Novo gasto</button></span>`)}
+    ${pageHead("Gestão financeira e despesas", "",
+      `${monthPicker("painel", m)}<span class="actions desk-only"><button class="btn btn-income btn-sm" data-act="new-tx" data-type="INCOME">${icon("down")} Nova entrada</button><button class="btn btn-secondary btn-sm" data-act="new-rec"><span class="t-primary" style="display:flex">${icon("calendar")}</span> Cadastrar fixo</button></span>`)}
     ${welcome}
     ${inboxNotice()}
     <section class="grid-kpi kpi-group" aria-label="Resumo do mês" data-tour-step="1">
@@ -4586,11 +4585,6 @@ function viewPainel(r) {
           <div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><h2 class="h-card">Fluxo de caixa</h2><span class="badge nodot b-success">${icon("swap", 'style="width:12px;height:12px"')} Entradas vs. saídas</span></div><p class="sub" id="flow-sub">${flowSubtitle(m)}</p></div>
           <div class="flow-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div class="legend"><span><i style="background:var(--chart-in)"></i>Entradas</span><span><i style="background:var(--chart-out)"></i>Saídas</span></div>
             ${tabsHtml({ kind: "tabs", key: "flow-view", label: "Período do gráfico", panel: "flow-chart", active: flowView, fill: true, items: [["month", "Mensal"], ["week", "Semanal"]].map(([v, t]) => ({ value: v, label: t, attrs: `data-act="flow-view" data-view="${v}"` })) })}</div>
-        </div>
-        <div class="flow">
-          <div><span class="chip" style="background:var(--card);color:var(--primary)">${icon("down")}</span><span style="min-width:0"><span class="metric-label">Total entradas</span><b class="t-income">${amountHtml(s.income, "flow-in", "+ ")}</b></span></div>
-          <div><span class="chip" style="background:var(--card);color:var(--primary)">${icon("up")}</span><span style="min-width:0"><span class="metric-label">Total saídas</span><b>${amountHtml(s.expense, "flow-out")}</b></span></div>
-          <div class="hl"><span class="chip" style="background:var(--tertiary-fixed);color:var(--on-tertiary-fixed)">${icon("piggy")}</span><span style="min-width:0"><span class="metric-label">Saldo líquido</span><b class="${net >= 0 ? "t-income" : "t-danger"}">${amountHtml(Math.abs(net), "flow-net", net >= 0 ? "+ " : "− ")}</b></span></div>
         </div>
         <div id="flow-chart" role="tabpanel" aria-labelledby="flow-view-tab-${flowView}">${flowChart(m)}</div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--hairline);color:var(--secondary)">
@@ -4623,7 +4617,7 @@ function viewLancamentos(r) {
   const m = r.month, f = ledgerParams(r), body = ledgerBody(r); // fills ledgerView.list for the totals
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
   return `${pageHead("Lançamentos", "Despesas e receitas do mês. Toque no círculo para marcar como pago.",
-    `<button class="btn btn-income btn-sm" data-act="new-tx" data-type="INCOME">${icon("down")} Nova entrada</button><button class="btn btn-primary btn-sm" data-act="new-tx">${icon("plusCircle")} Novo gasto</button>`)}
+    `<button class="btn btn-income btn-sm" data-act="new-tx" data-type="INCOME">${icon("down")} Nova entrada</button>`)}
   <div class="grid-3" style="margin-bottom:16px" id="tx-metrics">${ledgerMetrics(ledgerView.list)}</div>
   <section class="card card-flush">
     <div class="ledger-filters">
