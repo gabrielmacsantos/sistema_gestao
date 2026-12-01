@@ -2076,6 +2076,8 @@ function wsNewInviteCode(fileId, randomBytes) {
 const WS_WEB_URL = "https://gabrielmacsantos.github.io/sistema_gestao/";
 const WS_APP_ID = "io.github.gabrielmacsantos.minhasfinancas";
 const wsInviteWebLink = (code) => `${WS_WEB_URL}convite/?c=${encodeURIComponent(code)}`;
+/** Always opens in the browser: its path is outside the app's verified links, which only cover /convite. */
+const wsInviteBrowserLink = (code) => `${WS_WEB_URL}#/convite?c=${encodeURIComponent(code)}`;
 /** Link that opens the installed app (a custom scheme, which the Android manifest registers). */
 const wsInviteAppLink = (code) => `nexusfinancy://convite?c=${encodeURIComponent(code)}`;
 /** Chrome on Android only opens an app from a web page through an intent: URL. */
@@ -2083,11 +2085,11 @@ const wsInviteIntentLink = (code) => `intent://convite?c=${encodeURIComponent(co
 const wsEsc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 /** Plain-text version (also what Drive sends when the person did not allow sending e-mail). */
 function wsInviteMessage(panelName, code) {
-  return `Você foi convidado para o painel compartilhado "${panelName}" no Nexus Financy IA.\n\nAbrir o convite: ${wsInviteWebLink(code)}\n\nCódigo do convite: ${code}\n\nNo celular com o app instalado, o link abre o app. Se preferir, vá em Perfil > Painéis compartilhados > Entrar com código e cole o código.`;
+  return `Você foi convidado para o painel compartilhado "${panelName}" no Nexus Financy IA.\n\nAbrir o convite (abre o app, se estiver instalado): ${wsInviteWebLink(code)}\n\nPrefere usar no navegador? ${wsInviteBrowserLink(code)}\n\nCódigo do convite: ${code}\n\nNo celular com o app instalado, o link abre o app. Se preferir, vá em Perfil > Painéis compartilhados > Entrar com código e cole o código.`;
 }
 /** The branded invitation e-mail: table layout and inline styles (mail apps ignore the rest), the site's fonts as a progressive extra. */
 function wsInviteMailHtml({ panelName, inviterName, code }) {
-  const link = wsInviteWebLink(code), who = wsEsc(inviterName || "Alguém"), panel = wsEsc(panelName);
+  const link = wsInviteWebLink(code), browser = wsInviteBrowserLink(code), who = wsEsc(inviterName || "Alguém"), panel = wsEsc(panelName);
   const font = "'Plus Jakarta Sans','Inter',-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
@@ -2102,13 +2104,14 @@ function wsInviteMailHtml({ panelName, inviterName, code }) {
 <p style="margin:0;font-family:${font};font-size:16px;line-height:1.55;color:#334155"><b>${who}</b> convidou você para ver e lançar gastos no mesmo painel. Para entrar, use a conta Google deste e-mail.</p>
 </td></tr>
 <tr><td align="center" style="padding:24px 28px 8px"><a href="${link}" style="display:inline-block;background:#0f766e;color:#ffffff;font-family:${font};font-size:17px;font-weight:700;text-decoration:none;padding:16px 36px;border-radius:12px">Abrir convite</a></td></tr>
-<tr><td align="center" style="padding:6px 28px 20px"><p style="margin:0;font-family:${font};font-size:13px;line-height:1.5;color:#475569">No celular com o app instalado, o link abre direto no app.</p></td></tr>
+<tr><td align="center" style="padding:6px 28px 20px"><p style="margin:0 0 6px;font-family:${font};font-size:13px;line-height:1.5;color:#475569">No celular com o app instalado, o botão abre direto no app.</p>
+<p style="margin:0;font-family:${font};font-size:14px;line-height:1.5;color:#334155">Prefere usar no navegador? <a href="${browser}" style="color:#0f766e;font-weight:700;text-decoration:underline">Clique aqui</a>.</p></td></tr>
 <tr><td style="padding:0 28px 8px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;border-radius:12px"><tr><td align="center" style="padding:18px 16px">
 <p style="margin:0 0 8px;font-family:${font};font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#475569">Código do convite</p>
 <p style="margin:0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:20px;font-weight:700;letter-spacing:.08em;color:#0b111e;word-break:break-all">${wsEsc(code.split(".")[0])}</p>
 </td></tr></table></td></tr>
-<tr><td style="padding:16px 28px 28px"><p style="margin:0 0 6px;font-family:${font};font-size:13px;line-height:1.5;color:#475569">Se o botão não abrir, copie este link no navegador:</p>
-<p style="margin:0;font-family:${font};font-size:13px;line-height:1.5;word-break:break-all"><a href="${link}" style="color:#0f766e;text-decoration:underline">${wsEsc(link)}</a></p></td></tr>
+<tr><td style="padding:16px 28px 28px"><p style="margin:0 0 6px;font-family:${font};font-size:13px;line-height:1.5;color:#475569">Se nada abrir, copie este link no navegador:</p>
+<p style="margin:0;font-family:${font};font-size:13px;line-height:1.5;word-break:break-all"><a href="${browser}" style="color:#0f766e;text-decoration:underline">${wsEsc(browser)}</a></p></td></tr>
 <tr><td style="padding:18px 28px;background:#f8fafc;border-top:1px solid #e2e8f0"><p style="margin:0;font-family:${font};font-size:12px;line-height:1.5;color:#64748b">Você recebeu este e-mail porque ${who} indicou o seu endereço. Se não conhece essa pessoa, é só ignorar. Nada muda na sua conta até você abrir o convite.</p></td></tr>
 </table></td></tr></table></body></html>`;
 }

@@ -10,7 +10,7 @@ type Rec = { id: string; updatedAt?: number; [k: string]: unknown };
 type State = Record<string, any> & { transactions: Rec[]; members: Rec[]; deleted: Record<string, number> };
 const core = new Function(
   "hasValidMoney",
-  `${block}\nreturn { wsScope, wsSnapshot, wsStampChanges, wsMerge, wsContentKey, wsSharedState, wsFileText, wsReadFile, wsIsOwner, wsRole, wsMemberFor, wsFirstName, wsParseInvite, wsItemKey, wsNewInviteCode, wsInviteWebLink, wsInviteIntentLink, wsInviteMessage, wsInviteMailHtml, wsMimeMessage };`,
+  `${block}\nreturn { wsScope, wsSnapshot, wsStampChanges, wsMerge, wsContentKey, wsSharedState, wsFileText, wsReadFile, wsIsOwner, wsRole, wsMemberFor, wsFirstName, wsParseInvite, wsItemKey, wsNewInviteCode, wsInviteWebLink, wsInviteIntentLink, wsInviteMessage, wsInviteMailHtml, wsMimeMessage, wsInviteBrowserLink };`,
 )((s: any) => !JSON.stringify(s, (k, v) => (/Cents$/.test(k) && !(Number.isInteger(v) && v >= 0) ? "BAD" : v)).includes('"BAD"')) as {
   wsScope: (base: string, id: string) => string;
   wsSnapshot: (s: State) => Record<string, string>;
@@ -30,6 +30,7 @@ const core = new Function(
   wsInviteWebLink: (c: string) => string;
   wsInviteIntentLink: (c: string) => string;
   wsInviteMessage: (n: string, c: string) => string;
+  wsInviteBrowserLink: (c: string) => string;
   wsInviteMailHtml: (o: { panelName: string; inviterName: string; code: string }) => string;
   wsMimeMessage: (o: { to: string; subject: string; html: string; text: string; boundary: string }) => string;
 };
@@ -204,6 +205,10 @@ describe("invite codes and names", () => {
     expect(html).toContain("Plus+Jakarta+Sans");
     expect(html).toContain("Abrir convite");
     expect(html).toContain(core.wsInviteWebLink(code));
+    expect(html).toContain(core.wsInviteBrowserLink(code));
+    expect(html).toContain("Clique aqui");
+    expect(core.wsInviteBrowserLink(code)).not.toContain("/convite/");
+    expect(core.wsParseInvite(core.wsInviteBrowserLink(code))).toBe("1eE5jXDPtXzk-dnBiQTP0e7Ev3KQLaCdF");
     expect(html).toContain(code.split(".")[0]);
     expect(html).not.toContain("<b>\"1\"");
     expect(html).toContain("&lt;b&gt;");
