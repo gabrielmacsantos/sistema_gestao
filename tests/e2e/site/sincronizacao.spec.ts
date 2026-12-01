@@ -14,7 +14,7 @@ const session = {
 };
 const stateWith = (description: string, amountCents: number) => ({
   version: 1, savedAt: 1731600000000, transactions: [{
-    id: "t1", type: "EXPENSE", description, amountCents, date: new Date().toISOString().slice(0, 10),
+    id: "t1", type: "EXPENSE", description, amountCents, date: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()),
     status: "PAID", categoryId: null, source: "MANUAL", notes: "", createdAt: 1731600000000,
   }],
 });
