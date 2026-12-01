@@ -3432,10 +3432,28 @@ async function wsInvite(email) {
     catch (e) { if (e.status !== 400) throw e; await postPermission(driveNotify); }
   }
   if (!viaGmail) return { plain: true, why: mailWhy };
+  await wsSendInviteMail(mail, code);
+}
+/** The branded e-mail, from the administrator's Gmail. The person already has access when this runs. */
+async function wsSendInviteMail(mail, code) {
   try {
     const inviterName = wsFirstName(sync.name) || sync.email;
     await gmailSend(wsMimeMessage({ to: mail, subject: `${inviterName} convidou você para o painel “${activeWs.name}”`, html: wsInviteMailHtml({ panelName: activeWs.name, inviterName, code }), text: wsInviteMessage(activeWs.name, code), boundary: `mf${uid().replace(/-/g, "")}` }));
   } catch (e) { throw new Error(`${e.message} A pessoa já tem acesso: use "Copiar link do convite" e envie por onde preferir.`); }
+}
+/** "Enviar novamente": a fresh code and e-mail for someone whose invitation is still pending (no need to type the address again). */
+async function wsResendInvite(email) {
+  const mail = String(email).trim().toLowerCase(), code = wsMakeCode(activeWs.id);
+  try { await ensureMailAccess(); }
+  catch {
+    // No permission to send e-mail: Drive's own notification is sent again by renewing the permission.
+    await wsRevokePermission(mail);
+    await drive(`/files/${encodeURIComponent(activeWs.id)}/permissions?sendNotificationEmail=true&emailMessage=${encodeURIComponent(wsInviteMessage(activeWs.name, code))}&fields=id`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "user", role: "writer", emailAddress: mail }),
+    });
+    return;
+  }
+  await wsSendInviteMail(mail, code);
 }
 /** Permissions on the Drive file that are not (yet) members: invites waiting for the person to open the panel. */
 async function wsPendingInvites() {
@@ -3524,7 +3542,7 @@ async function wsPaintPending() {
   try {
     const pending = await wsPendingInvites();
     if (!box.isConnected || !activeWs || activeWs.id !== id || !pending.length) return;
-    box.innerHTML = `<h3 class="drawer-label" style="margin-top:16px">Convites pendentes</h3><ul class="ws-list">${pending.map((p) => `<li class="ws-row"><span class="ws-row-icon">${icon("send")}</span><span class="ws-row-text"><b class="truncate">${esc(p.emailAddress)}</b><small>Aguardando a pessoa abrir o painel</small></span><button class="btn btn-secondary btn-sm" data-act="ws-revoke-invite" data-id="${esc(p.emailAddress)}">Cancelar</button></li>`).join("")}</ul>`;
+    box.innerHTML = `<h3 class="drawer-label" style="margin-top:16px">Convites pendentes</h3><ul class="ws-list">${pending.map((p) => `<li class="ws-row"><span class="ws-row-icon">${icon("send")}</span><span class="ws-row-text"><b class="truncate">${esc(p.emailAddress)}</b><small>Aguardando a pessoa abrir o painel</small></span><button class="btn btn-secondary btn-sm" data-act="ws-resend-invite" data-id="${esc(p.emailAddress)}">Enviar novamente</button><button class="btn btn-secondary btn-sm" data-act="ws-revoke-invite" data-id="${esc(p.emailAddress)}">Cancelar</button></li>`).join("")}</ul>`;
   } catch { /* the list is only a convenience */ }
 }
 function wsSwitchSheet() {
@@ -6852,6 +6870,11 @@ document.addEventListener("click", (e) => {
     "ws-remove": () => { const m = state.members.find((x) => x.id === id); if (m) confirmDialog("Remover pessoa?", `${esc(m.name || m.email)} perde o acesso a este painel agora. Os lançamentos que ela fez continuam no painel. O painel pessoal dela não muda.`, "Remover", () => { wsRemoveMember(id).then(() => toast("Pessoa removida do painel."), (e) => toast(e.message)); }); },
     "ws-leave": () => confirmDialog("Sair do painel?", "Você deixa de ver este painel. Os lançamentos que você fez continuam nele para as outras pessoas, e o seu painel pessoal não muda.", "Sair do painel", () => { wsLeave().catch((e) => toast(e.message)); }),
     "ws-delete": () => confirmDialog("Excluir o painel?", `“${esc(activeWs.name)}” será apagado para todos que participam. Não dá para desfazer.`, "Excluir painel", () => { wsDelete().catch((e) => toast(e.message)); }),
+    "ws-resend-invite": async () => {
+      el.disabled = true;
+      try { await ensureFileAccess(); await wsResendInvite(id); toast("Convite enviado de novo."); }
+      catch (e) { toast(e.message); } finally { el.disabled = false; }
+    },
     "ws-revoke-invite": () => wsRevokePermission(id).then(() => { const box = document.getElementById("ws-pending"); if (box) box.innerHTML = ""; wsPaintPending(); toast("Convite cancelado."); }, (e) => toast(e.message)),
     "wipe": () => activeWs ? toast("Dentro de um painel compartilhado não dá para apagar tudo de uma vez. Volte ao seu painel pessoal para isso.") : confirmDialog("Apagar todos os dados?", `Todos os lançamentos, fixos, orçamentos e metas serão removidos.${sync ? ` Os dados salvos na sua conta do ${providerName()} também serão apagados.` : ""} Essa ação não pode ser desfeita.`, "Apagar tudo", () => {
       if (isGoogle()) findDriveFiles("name contains 'photo-'").then((files) => Promise.all(files.map((f) => drive(`/files/${f.id}`, { method: "DELETE" })))).catch(() => {});
