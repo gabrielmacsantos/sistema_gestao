@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Convite · Nexus Financy IA</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b111e; color: #e7efff; font-family: Inter, system-ui, sans-serif; text-align: center; padding: 24px; }
+  img { width: 200px; max-width: 70%; height: auto; margin-bottom: 20px; }
+  a { color: #5eead4; }
+</style>
+</head>
+<body>
+<main>
+  <img src="../email/logo.png" alt="Nexus Financy IA">
+  <p>Abrindo o seu convite…</p>
+  <p><a id="go" href="../">Se nada acontecer, toque aqui.</a></p>
+</main>
+<script>
+  // Browsers land here; the installed app takes the same address straight from the e-mail (Android App Links).
+  var code = new URLSearchParams(location.search).get("c") || "";
+  var target = "../#/convite?c=" + encodeURIComponent(code);
+  document.getElementById("go").href = target;
+  location.replace(target);
+</script>
+</body>
+</html>

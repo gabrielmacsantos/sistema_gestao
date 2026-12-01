@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- The e-mail's own https link opens the app straight away (verified through assetlinks.json on gabrielmacsantos.github.io). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="gabrielmacsantos.github.io" android:pathPrefix="/sistema_gestao/convite" />
+            </intent-filter>
+
             <!-- Invitation links: nexusfinancy://convite?c=<code> (opened by the web link's "Abrir no app"). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

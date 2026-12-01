@@ -10,7 +10,7 @@ type Rec = { id: string; updatedAt?: number; [k: string]: unknown };
 type State = Record<string, any> & { transactions: Rec[]; members: Rec[]; deleted: Record<string, number> };
 const core = new Function(
   "hasValidMoney",
-  `${block}\nreturn { wsScope, wsSnapshot, wsStampChanges, wsMerge, wsContentKey, wsSharedState, wsFileText, wsReadFile, wsIsOwner, wsRole, wsMemberFor, wsFirstName, wsParseInvite, wsItemKey, wsNewInviteCode, wsInviteWebLink, wsInviteIntentLink, wsInviteMessage };`,
+  `${block}\nreturn { wsScope, wsSnapshot, wsStampChanges, wsMerge, wsContentKey, wsSharedState, wsFileText, wsReadFile, wsIsOwner, wsRole, wsMemberFor, wsFirstName, wsParseInvite, wsItemKey, wsNewInviteCode, wsInviteWebLink, wsInviteIntentLink, wsInviteMessage, wsInviteMailHtml, wsMimeMessage };`,
 )((s: any) => !JSON.stringify(s, (k, v) => (/Cents$/.test(k) && !(Number.isInteger(v) && v >= 0) ? "BAD" : v)).includes('"BAD"')) as {
   wsScope: (base: string, id: string) => string;
   wsSnapshot: (s: State) => Record<string, string>;
@@ -30,6 +30,8 @@ const core = new Function(
   wsInviteWebLink: (c: string) => string;
   wsInviteIntentLink: (c: string) => string;
   wsInviteMessage: (n: string, c: string) => string;
+  wsInviteMailHtml: (o: { panelName: string; inviterName: string; code: string }) => string;
+  wsMimeMessage: (o: { to: string; subject: string; html: string; text: string; boundary: string }) => string;
 };
 
 const empty = (): State => ({ version: 1, categories: [], transactions: [], recurrings: [], budgets: [], goals: [], trips: [], members: [], deleted: {}, savedAt: 0 });
@@ -191,8 +193,29 @@ describe("invite codes and names", () => {
     expect(core.wsParseInvite(core.wsInviteWebLink(a))).toBe(id);
     expect(core.wsParseInvite(core.wsInviteMessage("Casa", b))).toBe(id);
     expect(core.wsParseInvite(`"${a}" ​`)).toBe(id);
-    expect(core.wsInviteWebLink(a)).toContain("#/convite?c=");
+    expect(core.wsInviteWebLink(a)).toContain("/convite/?c=");
     expect(core.wsInviteIntentLink(a)).toMatch(/^intent:\/\/convite\?c=.*scheme=nexusfinancy;package=io\.github/);
+  });
+  it("builds a branded HTML invitation with a visible button, link and code, and escapes the names", () => {
+    const code = core.wsNewInviteCode("1eE5jXDPtXzk-dnBiQTP0e7Ev3KQLaCdF", new Uint8Array(12).map((_, i) => i * 5));
+    const html = core.wsInviteMailHtml({ panelName: 'Casa <b>"1"</b>', inviterName: "Ana", code });
+    expect(html).toContain("Nexus Financy IA");
+    expect(html).toContain("email/logo.png");
+    expect(html).toContain("Plus+Jakarta+Sans");
+    expect(html).toContain("Abrir convite");
+    expect(html).toContain(core.wsInviteWebLink(code));
+    expect(html).toContain(code.split(".")[0]);
+    expect(html).not.toContain("<b>\"1\"");
+    expect(html).toContain("&lt;b&gt;");
+    expect(html).not.toContain(".json");
+  });
+  it("encodes the message as UTF-8 MIME in URL-safe base64", () => {
+    const raw = core.wsMimeMessage({ to: "beto@example.com", subject: "Convite açaí", html: "<p>olá</p>", text: "olá", boundary: "b1" });
+    expect(raw).toMatch(/^[A-Za-z0-9_-]+$/);
+    const mime = Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    expect(mime).toContain("To: beto@example.com");
+    expect(mime).toContain("multipart/alternative");
+    expect(Buffer.from(/=\?UTF-8\?B\?(.*?)\?=/.exec(mime)![1], "base64").toString("utf8")).toBe("Convite açaí");
   });
   it("shows the first name", () => {
     expect(core.wsFirstName("Gabriel Macedo dos Santos")).toBe("Gabriel");

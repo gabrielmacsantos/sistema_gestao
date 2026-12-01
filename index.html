@@ -2075,14 +2075,55 @@ function wsNewInviteCode(fileId, randomBytes) {
 }
 const WS_WEB_URL = "https://gabrielmacsantos.github.io/sistema_gestao/";
 const WS_APP_ID = "io.github.gabrielmacsantos.minhasfinancas";
-const wsInviteWebLink = (code) => `${WS_WEB_URL}#/convite?c=${encodeURIComponent(code)}`;
+const wsInviteWebLink = (code) => `${WS_WEB_URL}convite/?c=${encodeURIComponent(code)}`;
 /** Link that opens the installed app (a custom scheme, which the Android manifest registers). */
 const wsInviteAppLink = (code) => `nexusfinancy://convite?c=${encodeURIComponent(code)}`;
 /** Chrome on Android only opens an app from a web page through an intent: URL. */
 const wsInviteIntentLink = (code) => `intent://convite?c=${encodeURIComponent(code)}#Intent;scheme=nexusfinancy;package=${WS_APP_ID};end`;
-/** The e-mail text Drive sends along with the share (plain text: links are linkified by the mail app). */
+const wsEsc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+/** Plain-text version (also what Drive sends when the person did not allow sending e-mail). */
 function wsInviteMessage(panelName, code) {
-  return `Você foi convidado para o painel compartilhado "${panelName}" no Nexus Financy IA.\n\nAbrir no site: ${wsInviteWebLink(code)}\n\nJá tem o app instalado? Abra o link acima no celular e toque em "Abrir no app".\n\nOu, no app, vá em Perfil > Painéis compartilhados > Entrar com código e cole este código:\n${code}`;
+  return `Você foi convidado para o painel compartilhado "${panelName}" no Nexus Financy IA.\n\nAbrir o convite: ${wsInviteWebLink(code)}\n\nCódigo do convite: ${code}\n\nNo celular com o app instalado, o link abre o app. Se preferir, vá em Perfil > Painéis compartilhados > Entrar com código e cole o código.`;
+}
+/** The branded invitation e-mail: table layout and inline styles (mail apps ignore the rest), the site's fonts as a progressive extra. */
+function wsInviteMailHtml({ panelName, inviterName, code }) {
+  const link = wsInviteWebLink(code), who = wsEsc(inviterName || "Alguém"), panel = wsEsc(panelName);
+  const font = "'Plus Jakarta Sans','Inter',-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+<title>Convite para o painel ${panel}</title></head>
+<body style="margin:0;padding:0;background:#eef2f7;font-family:${font};color:#0b111e">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f7"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #dbe3ee">
+<tr><td align="center" style="background:#0b111e;padding:28px 24px"><img src="${WS_WEB_URL}email/logo.png" width="200" alt="Nexus Financy IA" style="display:block;border:0;height:auto;max-width:100%"></td></tr>
+<tr><td style="padding:32px 28px 8px">
+<p style="margin:0 0 6px;font-family:${font};font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#0f766e">Painel compartilhado</p>
+<h1 style="margin:0 0 14px;font-family:${font};font-size:24px;line-height:1.25;font-weight:700;color:#0b111e">Você foi convidado para “${panel}”</h1>
+<p style="margin:0;font-family:${font};font-size:16px;line-height:1.55;color:#334155"><b>${who}</b> convidou você para ver e lançar gastos no mesmo painel. Para entrar, use a conta Google deste e-mail.</p>
+</td></tr>
+<tr><td align="center" style="padding:24px 28px 8px"><a href="${link}" style="display:inline-block;background:#0f766e;color:#ffffff;font-family:${font};font-size:17px;font-weight:700;text-decoration:none;padding:16px 36px;border-radius:12px">Abrir convite</a></td></tr>
+<tr><td align="center" style="padding:6px 28px 20px"><p style="margin:0;font-family:${font};font-size:13px;line-height:1.5;color:#475569">No celular com o app instalado, o link abre direto no app.</p></td></tr>
+<tr><td style="padding:0 28px 8px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;border-radius:12px"><tr><td align="center" style="padding:18px 16px">
+<p style="margin:0 0 8px;font-family:${font};font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#475569">Código do convite</p>
+<p style="margin:0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:20px;font-weight:700;letter-spacing:.08em;color:#0b111e;word-break:break-all">${wsEsc(code.split(".")[0])}</p>
+</td></tr></table></td></tr>
+<tr><td style="padding:16px 28px 28px"><p style="margin:0 0 6px;font-family:${font};font-size:13px;line-height:1.5;color:#475569">Se o botão não abrir, copie este link no navegador:</p>
+<p style="margin:0;font-family:${font};font-size:13px;line-height:1.5;word-break:break-all"><a href="${link}" style="color:#0f766e;text-decoration:underline">${wsEsc(link)}</a></p></td></tr>
+<tr><td style="padding:18px 28px;background:#f8fafc;border-top:1px solid #e2e8f0"><p style="margin:0;font-family:${font};font-size:12px;line-height:1.5;color:#64748b">Você recebeu este e-mail porque ${who} indicou o seu endereço. Se não conhece essa pessoa, é só ignorar. Nada muda na sua conta até você abrir o convite.</p></td></tr>
+</table></td></tr></table></body></html>`;
+}
+const wsBase64 = (text) => { const bytes = new TextEncoder().encode(text); let bin = ""; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin); };
+/** A complete RFC 2822 message (text + HTML alternatives, UTF-8) in the URL-safe base64 the Gmail API wants. */
+function wsMimeMessage({ to, subject, html, text, boundary }) {
+  const wrap = (t) => wsBase64(t).replace(/(.{76})/g, "$1\r\n");
+  const raw = [
+    `To: ${to}`, `Subject: =?UTF-8?B?${wsBase64(subject)}?=`, "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`, "",
+    `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(text),
+    `--${boundary}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(html),
+    `--${boundary}--`, "",
+  ].join("\r\n");
+  return wsBase64(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 // </workspace-core>
 
@@ -2824,6 +2865,8 @@ const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 // owner can share it with the invited people. Everything else still lives in the hidden app folder (DRIVE_SCOPE).
 const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const GOOGLE_SCOPES = `openid email profile ${DRIVE_SCOPE} ${DRIVE_FILE_SCOPE}`;
+// Sending the invitation e-mail from the administrator's own Gmail (nothing is read). Asked only when someone invites, never at login.
+const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 // The Google Picker lets a guest hand the app a file shared with them (drive.file does not see it otherwise). The key is public;
 // restrict it to the Picker API and to this site in the Google Cloud console. Empty: the invite works only if Drive lets the app read it directly.
 const GOOGLE_API_KEY = "AIzaSyAnVbwmT4PI4resOxDnHLXuoYZWnuA9uq0"; // public by design; restricted to the Picker API and to this site/app origin
@@ -3085,12 +3128,12 @@ function nativeGoogleError(e) {
   return Object.assign(googleError("other"), { detail: `${code}${text}`.slice(0, 240) });
 }
 // The app asks for the file scope only when shared panels need it: adding it to the first login broke reading the account.
-let wantFileScope = false;
+let wantFileScope = false, wantMailScope = false;
 async function nativeGoogleToken() {
   await nativeSocialLogin();
   let res;
-  const withFiles = wantFileScope;
-  try { res = await NativePlugins.SocialLogin.login({ provider: "google", options: { scopes: withFiles ? [DRIVE_SCOPE, DRIVE_FILE_SCOPE] : [DRIVE_SCOPE] } }); }
+  const withFiles = wantFileScope || wantMailScope, withMail = wantMailScope;
+  try { res = await NativePlugins.SocialLogin.login({ provider: "google", options: { scopes: [DRIVE_SCOPE, ...(withFiles ? [DRIVE_FILE_SCOPE] : []), ...(withMail ? [GMAIL_SEND_SCOPE] : [])] } }); }
   catch (e) { throw nativeGoogleError(e); }
   const access = res && res.result && res.result.accessToken && res.result.accessToken.token;
   if (!access) throw new Error("Para guardar seus dados, permita o acesso ao Google Drive (só à pasta do app).");
@@ -3105,13 +3148,13 @@ async function nativeGoogleToken() {
       if (c.sub && c.email) profile = { sub: String(c.sub), email: String(c.email), name: c.name || c.email, picture: c.picture };
     } catch { /* no usable ID token */ }
   }
-  return { access, expiresAt: Date.now() + NATIVE_TOKEN_MS, fileScope: withFiles, profile };
+  return { access, expiresAt: Date.now() + NATIVE_TOKEN_MS, fileScope: withFiles, mailScope: withMail, profile };
 }
 /** In the app only: a fresh access token without asking anything; throws "tap to reconnect" if Google needs the person. */
 async function renewNativeGoogle() {
   try {
     await nativeSocialLogin();
-    await NativePlugins.SocialLogin.refresh({ provider: "google", options: { scopes: sync.fileScope ? [DRIVE_SCOPE, DRIVE_FILE_SCOPE] : [DRIVE_SCOPE] } });
+    await NativePlugins.SocialLogin.refresh({ provider: "google", options: { scopes: [DRIVE_SCOPE, ...(sync.fileScope ? [DRIVE_FILE_SCOPE] : []), ...(sync.mailScope ? [GMAIL_SEND_SCOPE] : [])] } });
     const { accessToken } = await NativePlugins.SocialLogin.getAuthorizationCode({ provider: "google" });
     if (!accessToken) throw new Error("no access token");
     storeSync({ ...sync, token: { access: accessToken, expiresAt: Date.now() + NATIVE_TOKEN_MS } });
@@ -3125,13 +3168,13 @@ async function requestGoogleToken(prompt, hint) {
   const google = await loadGis();
   return new Promise((resolve, reject) => {
     google.accounts.oauth2.initTokenClient({
-      client_id: GOOGLE_CLIENT_ID, scope: GOOGLE_SCOPES, prompt, hint,
+      client_id: GOOGLE_CLIENT_ID, scope: wantMailScope ? `${GOOGLE_SCOPES} ${GMAIL_SEND_SCOPE}` : GOOGLE_SCOPES, prompt, hint,
       callback: (r) => {
         if (r.error) return reject(googleError(r.error));
         // Google lets people untick permissions; without the app folder there is nowhere to save.
         if (!google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_SCOPE)) return reject(new Error("Para guardar seus dados, permita o acesso ao Google Drive (só à pasta do app)."));
         // Shared panels are optional: someone who unticks the file permission keeps everything else working.
-        resolve({ access: r.access_token, expiresAt: Date.now() + ((Number(r.expires_in) || 3600) - 60) * 1000, fileScope: google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_FILE_SCOPE) });
+        resolve({ access: r.access_token, expiresAt: Date.now() + ((Number(r.expires_in) || 3600) - 60) * 1000, fileScope: google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_FILE_SCOPE), mailScope: wantMailScope && google.accounts.oauth2.hasGrantedAllScopes(r, GMAIL_SEND_SCOPE) });
       },
       error_callback: (e) => reject(googleError(e && e.type)),
     }).requestAccessToken();
@@ -3217,6 +3260,20 @@ async function ensureFileAccess() {
   wantFileScope = true;
   try { await reconnectGoogle(); } finally { wantFileScope = false; }
   if (!sync.fileScope) throw new Error("Para usar painéis compartilhados, permita o acesso aos arquivos criados pelo app no Google Drive.");
+}
+/** Asks for permission to send the invitation e-mail (once). Throws if the person declines. */
+async function ensureMailAccess() {
+  if (sync.mailScope && sync.token && sync.token.expiresAt > Date.now()) return;
+  wantMailScope = true;
+  try { await reconnectGoogle(); } finally { wantMailScope = false; }
+  if (!sync.mailScope) throw new Error("Sem a permissão de enviar e-mail, o convite sai pelo Google Drive.");
+}
+/** Sends one HTML e-mail from the signed-in person's Gmail. */
+async function gmailSend(raw) {
+  let res;
+  try { res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", { method: "POST", headers: { Authorization: `Bearer ${await googleAccess()}`, "Content-Type": "application/json" }, body: JSON.stringify({ raw }) }); }
+  catch { throw new Error("Sem conexão com o Google. Verifique a internet."); }
+  if (!res.ok) throw new Error(`Não foi possível enviar o e-mail (${res.status}).`);
 }
 async function readWorkspaceFile(id) { return wsReadFile(await drive(`/files/${encodeURIComponent(id)}?alt=media`, { as: "text" })); }
 async function writeWorkspaceFile(ws, data) {
@@ -3351,10 +3408,19 @@ async function wsInvite(email) {
   const mail = String(email).trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) throw new Error("Digite um e-mail válido.");
   if (state.members.some((m) => m.email.toLowerCase() === mail)) throw new Error("Essa pessoa já está no painel.");
-  const note = wsInviteMessage(activeWs.name, wsMakeCode(activeWs.id));
-  await drive(`/files/${encodeURIComponent(activeWs.id)}/permissions?sendNotificationEmail=true&emailMessage=${encodeURIComponent(note)}&fields=id`, {
+  const code = wsMakeCode(activeWs.id);
+  // The branded e-mail goes out from the administrator's own Gmail; without that permission Drive's plain notification is the fallback.
+  let viaGmail = true;
+  try { await ensureMailAccess(); } catch { viaGmail = false; }
+  const notify = viaGmail ? "sendNotificationEmail=false" : `sendNotificationEmail=true&emailMessage=${encodeURIComponent(wsInviteMessage(activeWs.name, code))}`;
+  await drive(`/files/${encodeURIComponent(activeWs.id)}/permissions?${notify}&fields=id`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "user", role: "writer", emailAddress: mail }),
   });
+  if (!viaGmail) return;
+  try {
+    const inviterName = wsFirstName(sync.name) || sync.email;
+    await gmailSend(wsMimeMessage({ to: mail, subject: `${inviterName} convidou você para o painel “${activeWs.name}”`, html: wsInviteMailHtml({ panelName: activeWs.name, inviterName, code }), text: wsInviteMessage(activeWs.name, code), boundary: `mf${uid().replace(/-/g, "")}` }));
+  } catch (e) { throw new Error(`${e.message} A pessoa já tem acesso: use "Copiar link do convite" e envie por onde preferir.`); }
 }
 /** Permissions on the Drive file that are not (yet) members: invites waiting for the person to open the panel. */
 async function wsPendingInvites() {
@@ -3552,7 +3618,7 @@ async function reconnectGoogle() {
   const { profile, ...token } = await requestGoogleToken("", sync.email);
   const me = await googleProfile(token.access, profile);
   if (me.sub !== sync.sub) throw new Error(`Escolha a conta ${sync.email}, a desta sessão.`);
-  storeSync({ ...sync, token, picture: me.picture || sync.picture, fileScope: !!token.fileScope || !!sync.fileScope });
+  storeSync({ ...sync, token, picture: me.picture || sync.picture, fileScope: !!token.fileScope || !!sync.fileScope, mailScope: !!token.mailScope || !!sync.mailScope });
 }
 async function startGoogleSignIn(btn) {
   const label = btn.innerHTML;
@@ -5418,8 +5484,8 @@ if (NATIVE) {
     else NativePlugins.App.exitApp();
   });
   NativePlugins.App?.addListener("resume", () => { checkAppUpdate(); onAppForeground(); });
-  // An invitation link opened the app (nexusfinancy://convite?c=...): the same route the web link uses.
-  const openInvite = (url) => { const m = /^nexusfinancy:\/\/convite\?(.*)$/.exec(String(url || "")); if (m) { location.hash = `#/convite?${m[1]}`; renderPage(); } };
+  // An invitation link opened the app (its https link or nexusfinancy://convite?c=...): the same route the web link uses.
+  const openInvite = (url) => { const m = /^nexusfinancy:\/\/convite\?(.*)$/.exec(String(url || "")) || /^https:\/\/gabrielmacsantos\.github\.io\/sistema_gestao\/convite\/?\?(.*)$/.exec(String(url || "")); if (m) { location.hash = `#/convite?${m[1]}`; renderPage(); } };
   NativePlugins.App?.addListener("appUrlOpen", ({ url }) => openInvite(url));
   NativePlugins.App?.getLaunchUrl?.().then((r) => openInvite(r?.url)).catch(() => {});
   // A bank notification arrived while the app is open: bring it in right away.
