@@ -2128,6 +2128,25 @@ function wsMimeMessage({ to, subject, html, text, boundary }) {
   ].join("\r\n");
   return wsBase64(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+/** The panel list kept in the account's hidden Drive folder so every device of the account sees the same panels.
+ * Entries carry `at` (when they were added on some device); a removal is a timestamp in `removed`. An entry is kept unless a
+ * removal is at least as new as it, so removing a panel on one device removes it everywhere and joining again brings it back. */
+function wsListMerge(local, remote) {
+  const removed = {};
+  for (const src of [remote.removed || {}, local.removed || {}]) for (const [id, ts] of Object.entries(src)) removed[id] = Math.max(removed[id] || 0, ts || 0);
+  const byId = new Map();
+  for (const e of [...(remote.list || []), ...(local.list || [])]) {
+    if (!e || typeof e.id !== "string" || !e.id) continue;
+    const cur = byId.get(e.id);
+    if (!cur) byId.set(e.id, e);
+    else byId.set(e.id, { ...(e.at || 0) >= (cur.at || 0) ? { ...cur, ...e } : { ...e, ...cur }, at: Math.max(e.at || 0, cur.at || 0) });
+  }
+  // Fields that belong to this device only (like `opened`) win from the local copy.
+  for (const e of local.list || []) if (e && byId.has(e.id) && e.opened) byId.set(e.id, { ...byId.get(e.id), opened: true });
+  const list = [...byId.values()].filter((e) => !(removed[e.id] >= (e.at || 0) && removed[e.id] > 0));
+  return { list, removed };
+}
+const wsListKey = (x) => JSON.stringify([x.list.map((e) => [e.id, e.name, e.at || 0]).sort(), Object.entries(x.removed).sort()]);
 // </workspace-core>
 
 // ---------- Store ----------
@@ -2160,6 +2179,9 @@ function readWsList() {
   try { const v = JSON.parse(localStorage.getItem(`mf-workspaces:${sync.sub}`)); return Array.isArray(v) ? v.filter((w) => w && typeof w.id === "string") : []; } catch { return []; }
 }
 function writeWsList(list) { try { localStorage.setItem(`mf-workspaces:${sync.sub}`, JSON.stringify(list)); } catch { /* private mode: it is asked again next time */ } }
+const wsRemovedKey = () => `mf-ws-removed:${sync.sub}`;
+function readWsRemoved() { try { const v = JSON.parse(localStorage.getItem(wsRemovedKey())); return v && typeof v === "object" ? v : {}; } catch { return {}; } }
+function writeWsRemoved(map) { try { localStorage.setItem(wsRemovedKey(), JSON.stringify(map)); } catch { /* the list still syncs without it */ } }
 function readActiveWs() {
   if (!sync || sync.provider !== "google") return null;
   let id = null;
@@ -2472,6 +2494,7 @@ async function pushNow() {
 async function pullIfNewer() {
   if (!sync || pushTimer || pushing) return;
   if (!navigator.onLine) return setSyncStatus(syncStatus); // offline: keep working on the device copy
+  if (isGoogle()) syncWsList();
   if (activeWs) return syncWorkspace();
   if (isGoogle()) return pullFromDrive();
   const scope = activeScope();
@@ -3243,6 +3266,7 @@ async function writeDriveFile(id, name, content, mime, access) {
 // One Drive file per panel, owned by whoever created it and shared with the invited people through Drive's own permissions
 // (see <workspace-core> for the file and the merge). The owner is the only administrator. There is no server, so "real time" is
 // a short poll while the app is open, plus a merge on every change; the panel on this device keeps working offline.
+const wsPickTried = new Set();
 let wsKnown = null, wsSyncing = false, wsAgain = false, wsLeaving = false, pickerLoading = null;
 const WS_POLL_MS = 20000;
 const wsMe = () => ({ sub: sync.sub, email: sync.email, name: sync.name || sync.email, picture: sync.picture || "" });
@@ -3266,6 +3290,28 @@ async function ensureFileAccess() {
   wantFileScope = true;
   try { await reconnectGoogle(); } finally { wantFileScope = false; }
   if (!sync.fileScope) throw new Error("Para usar painéis compartilhados, permita o acesso aos arquivos criados pelo app no Google Drive.");
+}
+const WS_LIST_FILE = "workspaces.json";
+let wsListSyncing = false;
+/** Joins this device's panel list with the one in the account's Drive folder, in both directions. */
+async function syncWsList() {
+  if (!sync || !isGoogle() || wsListSyncing || !navigator.onLine) return;
+  wsListSyncing = true;
+  const scope = activeScope();
+  try {
+    const id = await findDriveFile(WS_LIST_FILE);
+    let remote = { list: [], removed: {} };
+    if (id) { try { const f = JSON.parse(await drive(`/files/${id}?alt=media`, { as: "text" })); remote = { list: Array.isArray(f.list) ? f.list : [], removed: f.removed && typeof f.removed === "object" ? f.removed : {} }; } catch (e) { if (!e.notFound) throw e; } }
+    const local = { list: readWsList(), removed: readWsRemoved() };
+    const merged = wsListMerge(local, remote);
+    if (scope !== activeScope()) return;
+    if (wsListKey(merged) !== wsListKey(local)) {
+      writeWsList(merged.list); writeWsRemoved(merged.removed);
+      if (!document.getElementById("modal") && /^#\/(perfil|membros)/.test(location.hash)) render();
+    }
+    if (wsListKey(merged) !== wsListKey(remote)) await writeDriveFile(id, WS_LIST_FILE, JSON.stringify({ app: "minhas-financas", format: "wslist-1", ...merged }), "application/json");
+  } catch { /* the list is a convenience: it is tried again on the next sync */ }
+  finally { wsListSyncing = false; }
 }
 /** Asks for permission to send the invitation e-mail (once). Throws if the person declines. */
 async function ensureMailAccess() {
@@ -3324,9 +3370,16 @@ async function syncWorkspace() {
     const now = Date.now();
     storeSync({ ...sync, lastSync: now, lastPush: now });
     setSyncStatus("ok");
+    if (!ws.opened) { writeWsList(readWsList().map((w) => (w.id === ws.id ? { ...w, opened: true } : w))); ws.opened = true; }
     if (wsLeaving) { wsLeaving = false; await wsRevoked(ws); }
   } catch (e) {
     if (scope !== activeScope()) return;
+    // A panel that came from the account's list but was never opened on this device may just need the person to hand it over once.
+    if ((e.notFound || e.forbidden) && !ws.opened && !wsPickTried.has(ws.id) && GOOGLE_API_KEY) {
+      wsPickTried.add(ws.id);
+      const picked = await wsPickFile(ws.id).catch(() => null);
+      if (picked) { setTimeout(syncWorkspace, 0); return; }
+    }
     if (e.revoked || e.notFound || e.forbidden) { wsLeaving = false; return wsRevoked(ws); }
     if (e.reauth) return setSyncStatus("reauth");
     setSyncStatus("error"); toast(e.message);
@@ -3334,7 +3387,9 @@ async function syncWorkspace() {
 }
 /** The administrator took this person out (or deleted the panel): the panel's data leaves this device and the personal panel comes back. */
 async function wsRevoked(ws) {
+  writeWsRemoved({ ...readWsRemoved(), [ws.id]: Date.now() });
   writeWsList(readWsList().filter((w) => w.id !== ws.id));
+  syncWsList();
   try { localStorage.removeItem(storageKey(wsScope(scopeOf(sync), ws.id))); } catch { /* ignore */ }
   if (activeWs && activeWs.id === ws.id) wsToPersonal();
   toast(`Você não tem mais acesso ao painel “${ws.name}”.`);
@@ -3364,7 +3419,8 @@ async function wsCreate(name) {
   const entry = { id: "", name: title, ownerSub: me.sub, ownerEmail: me.email };
   const { type, parts } = driveMultipart({ name: `Nexus Financy IA - ${title}.json`, mimeType: "application/json" }, wsFileText(entry, initial), "application/json", `mf${uid().replace(/-/g, "")}`);
   entry.id = (await drive("/files?uploadType=multipart&fields=id", { method: "POST", upload: true, body: new Blob(parts), headers: { "Content-Type": type } })).id;
-  writeWsList([...readWsList(), entry]); wsSave(entry, initial);
+  entry.at = Date.now();
+  writeWsList([...readWsList(), entry]); wsSave(entry, initial); syncWsList();
   await switchWorkspace(entry);
 }
 function loadPicker() {
@@ -3407,7 +3463,8 @@ async function wsJoin(code) {
   if (readWsList().some((w) => w.id === id)) throw new Error("Você já está neste painel.");
   const me = wsMe(), now = Date.now();
   const entry = { id, name: remote.name, ownerSub: remote.ownerSub, ownerEmail: remote.state.members.find((m) => m.id === remote.ownerSub)?.email || "" };
-  writeWsList([...readWsList(), entry]);
+  entry.at = Date.now();
+  writeWsList([...readWsList(), entry]); syncWsList();
   // This person's own member record is newer than any earlier removal, so coming back after being removed works.
   wsSave(entry, { ...wsEmptyState(), members: [wsMemberFor(me, now)], savedAt: now });
   await switchWorkspace(entry);

@@ -10,7 +10,7 @@ type Rec = { id: string; updatedAt?: number; [k: string]: unknown };
 type State = Record<string, any> & { transactions: Rec[]; members: Rec[]; deleted: Record<string, number> };
 const core = new Function(
   "hasValidMoney",
-  `${block}\nreturn { wsScope, wsSnapshot, wsStampChanges, wsMerge, wsContentKey, wsSharedState, wsFileText, wsReadFile, wsIsOwner, wsRole, wsMemberFor, wsFirstName, wsParseInvite, wsItemKey, wsNewInviteCode, wsInviteWebLink, wsInviteIntentLink, wsInviteMessage, wsInviteMailHtml, wsMimeMessage, wsInviteBrowserLink };`,
+  `${block}\nreturn { wsScope, wsSnapshot, wsStampChanges, wsMerge, wsContentKey, wsSharedState, wsFileText, wsReadFile, wsIsOwner, wsRole, wsMemberFor, wsFirstName, wsParseInvite, wsItemKey, wsNewInviteCode, wsInviteWebLink, wsInviteIntentLink, wsInviteMessage, wsInviteMailHtml, wsMimeMessage, wsInviteBrowserLink, wsListMerge };`,
 )((s: any) => !JSON.stringify(s, (k, v) => (/Cents$/.test(k) && !(Number.isInteger(v) && v >= 0) ? "BAD" : v)).includes('"BAD"')) as {
   wsScope: (base: string, id: string) => string;
   wsSnapshot: (s: State) => Record<string, string>;
@@ -31,6 +31,7 @@ const core = new Function(
   wsInviteIntentLink: (c: string) => string;
   wsInviteMessage: (n: string, c: string) => string;
   wsInviteBrowserLink: (c: string) => string;
+  wsListMerge: (a: { list: any[]; removed: Record<string, number> }, b: { list: any[]; removed: Record<string, number> }) => { list: any[]; removed: Record<string, number> };
   wsInviteMailHtml: (o: { panelName: string; inviterName: string; code: string }) => string;
   wsMimeMessage: (o: { to: string; subject: string; html: string; text: string; boundary: string }) => string;
 };
@@ -173,6 +174,26 @@ describe("the shared file", () => {
     expect(() => core.wsReadFile(JSON.stringify(decimal))).toThrow();
     const negative = JSON.parse(core.wsFileText(ws, panel())); negative.state.transactions[0].amountCents = -1;
     expect(() => core.wsReadFile(JSON.stringify(negative))).toThrow();
+  });
+});
+
+describe("panel list shared between devices", () => {
+  const e = (id: string, at: number, extra: Record<string, unknown> = {}) => ({ id, name: id, ownerSub: "A", at, ...extra });
+  it("shows on the web a panel made in the app, and the other way round", () => {
+    const merged = core.wsListMerge({ list: [e("web", 1)], removed: {} }, { list: [e("app", 2)], removed: {} });
+    expect(merged.list.map((p) => p.id).sort()).toEqual(["app", "web"]);
+  });
+  it("removes a panel everywhere once one device removed it, and brings it back when joined again", () => {
+    const gone = core.wsListMerge({ list: [e("x", 1)], removed: {} }, { list: [], removed: { x: 5 } });
+    expect(gone.list).toEqual([]);
+    const back = core.wsListMerge({ list: [e("x", 9)], removed: {} }, { list: [], removed: { x: 5 } });
+    expect(back.list.map((p) => p.id)).toEqual(["x"]);
+  });
+  it("keeps what is only about this device and gives the same result in either order", () => {
+    const a = { list: [e("x", 1, { opened: true })], removed: {} }, b = { list: [e("x", 3, { name: "Casa" })], removed: {} };
+    const ab = core.wsListMerge(a, b), ba = core.wsListMerge(b, a);
+    expect(ab.list[0]).toMatchObject({ id: "x", name: "Casa", opened: true });
+    expect(ba.list[0]).toMatchObject({ id: "x", name: "Casa" });
   });
 });
 
