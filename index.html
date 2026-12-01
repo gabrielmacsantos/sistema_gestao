@@ -3214,7 +3214,10 @@ async function drive(path, { method = "GET", body, headers = {}, upload = false,
     if (/rate|quota/i.test(reason)) throw new Error("O Google Drive está ocupado. Tente de novo em instantes.");
     throw Object.assign(new Error("Sem permissão no Google Drive."), { forbidden: true });
   }
-  if (!res.ok) throw new Error(`O Google Drive respondeu com erro (${res.status}). Tente de novo em instantes.`);
+  if (!res.ok) {
+    const detail = String((await res.json().catch(() => null))?.error?.message || "").slice(0, 160);
+    throw Object.assign(new Error(`O Google Drive respondeu com erro (${res.status}${detail ? `: ${detail}` : ""}). Tente de novo em instantes.`), { status: res.status, detail });
+  }
   if (method === "DELETE") return null;
   return as === "json" ? res.json() : as === "blob" ? res.blob() : res.text();
 }
@@ -3412,10 +3415,16 @@ async function wsInvite(email) {
   // The branded e-mail goes out from the administrator's own Gmail; without that permission Drive's plain notification is the fallback.
   let viaGmail = true, mailWhy = "";
   try { await ensureMailAccess(); } catch (e) { viaGmail = false; mailWhy = e.detail || e.message || ""; }
-  const notify = viaGmail ? "sendNotificationEmail=false" : `sendNotificationEmail=true&emailMessage=${encodeURIComponent(wsInviteMessage(activeWs.name, code))}`;
-  await drive(`/files/${encodeURIComponent(activeWs.id)}/permissions?${notify}&fields=id`, {
+  const postPermission = (notify) => drive(`/files/${encodeURIComponent(activeWs.id)}/permissions?${notify}&fields=id`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "user", role: "writer", emailAddress: mail }),
   });
+  const driveNotify = `sendNotificationEmail=true&emailMessage=${encodeURIComponent(wsInviteMessage(activeWs.name, code))}`;
+  if (!viaGmail) await postPermission(driveNotify);
+  else {
+    try { await postPermission("sendNotificationEmail=false"); }
+    // An address with no Google account behind it can only be invited with Drive's own notification: the branded e-mail still goes too.
+    catch (e) { if (e.status !== 400) throw e; await postPermission(driveNotify); }
+  }
   if (!viaGmail) return { plain: true, why: mailWhy };
   try {
     const inviterName = wsFirstName(sync.name) || sync.email;
