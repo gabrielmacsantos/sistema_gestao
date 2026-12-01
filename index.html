@@ -88,12 +88,12 @@ button { cursor: pointer; }
 a, button, [role="button"], [role="tab"], [role="radio"], label, summary, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 a, button, [role="button"], [role="tab"], [role="radio"], summary { touch-action: manipulation; }
 button, .icon-btn, .nav a, .month a, .t-tab, .sync, .asst-trigger { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.btn:active, .quick a:active, .quick button:active, .t-tab:active, .month a:active, .month button:active, .sync:active, .nav a:active { transform: scale(var(--tap-scale)); opacity: var(--tap-opacity); }
+.btn:active, .t-tab:active, .month a:active, .month button:active, .sync:active, .nav a:active { transform: scale(var(--tap-scale)); opacity: var(--tap-opacity); }
 .btn-google:active, .auth-google .btn:active { transform: scale(var(--tap-scale-wide)); opacity: var(--tap-opacity); }
 .icon-btn:active, .rail-toggle:active .rail-disc, .asst[data-state="closed"] .asst-trigger:active { transform: scale(var(--tap-scale-icon)); opacity: var(--tap-opacity); }
 .month a, .month button, .sync { transition: transform var(--tap-dur) var(--tap-ease), opacity var(--tap-dur) var(--tap-ease), background .15s, color .15s; }
 .btn[disabled]:active, .btn:disabled:active { transform: none; opacity: .6; }
-@media (prefers-reduced-motion: reduce) { .btn:active, .quick a:active, .quick button:active, .t-tab:active, .month a:active, .month button:active, .sync:active, .nav a:active, .btn-google:active, .auth-google .btn:active, .icon-btn:active, .rail-toggle:active .rail-disc, .asst[data-state="closed"] .asst-trigger:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .btn:active, .t-tab:active, .month a:active, .month button:active, .sync:active, .nav a:active, .btn-google:active, .auth-google .btn:active, .icon-btn:active, .rail-toggle:active .rail-disc, .asst[data-state="closed"] .asst-trigger:active { transform: none; } }
 ::selection { background: var(--primary-fixed); color: var(--on-primary-fixed); }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--secondary); }
@@ -204,8 +204,9 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 :root { --reel-dur: 650ms; --reel-stagger: 30ms; --reel-ease: cubic-bezier(.16,1,.3,1); }
 .t-reel { --reel-cell: 1.3em; display: inline-flex; align-items: center; vertical-align: middle; height: var(--reel-cell); font-variant-numeric: tabular-nums; }
 .t-reel-char { white-space: pre; }
+.t-reelnum { display: inline-flex; align-items: center; vertical-align: middle; }
 /* Lines that mix words and animated amounts ("R$ 266,00 de R$ 300,00 · 89% usado"): center them on one axis so the words do not float. */
-.hint:has(.t-reel), .sub:has(.t-reel) { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3em; }
+.hint:has(.t-reel), .sub:has(.t-reel) { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3em; font-size: 13px; }
 .t-reel-col { position: relative; height: var(--reel-cell); overflow: hidden; }
 .t-reel-strip { display: flex; flex-direction: column; }
 .t-reel-digit { height: var(--reel-cell); display: flex; align-items: center; justify-content: center; }
@@ -303,18 +304,15 @@ main { width: 100%; max-width: 1280px; margin: 0 auto; flex: 1; padding: 24px 16
 .grid-kpi.kpi-group { padding: 12px; border-radius: 20px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 20%, var(--bg)) 0%, color-mix(in srgb, var(--primary) 6%, var(--bg)) 100%);
   border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent); }
-/* Refinement of the home and summary cards (2026-11-30): shortcuts to the main tasks, the balance first, less padding inside padding. */
-.quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.quick a, .quick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 88px; padding: 12px 4px; border: 1px solid var(--hairline); border-radius: 16px; background: var(--card); color: var(--on); font: 600 12px/1.25 var(--font); text-align: center; cursor: pointer; text-decoration: none; }
-.quick .q-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--c-high); color: var(--primary); }
-.quick .q-ic svg { width: 22px; height: 22px; }
-.quick .q-main { border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
-.quick .q-main .q-ic { background: var(--primary); color: var(--on-primary); }
-@media (min-width: 1024px) { .quick { display: none; } }
+/* Refinement of the summary cards on phones (2026-11-30): the balance first, less padding inside padding. */
 @media (max-width: 639px) {
   .grid-kpi.kpi-group { padding: 8px; gap: 8px; }
   .grid-kpi.kpi-group > .span2 { order: -1; }
   .grid-kpi.kpi-group > .card, .grid-3 > .card { padding: 14px; }
+}
+/* Summary cards of Lançamentos and Gastos fixos: a little tighter than the default card on every screen. */
+.grid-3 > .card { padding-top: 16px; padding-bottom: 16px; }
+@media (max-width: 639px) {
   .grid-3 > .span2 { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
   .grid-3 > .span2 .metric-value { margin-top: 0; }
   #demo-banner { padding: 14px; gap: 10px; }
@@ -444,8 +442,9 @@ main { width: 100%; max-width: 1280px; margin: 0 auto; flex: 1; padding: 24px 16
 .ledger-filters { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-bottom: 1px solid var(--hairline); }
 .ledger-filters-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .ledger-filters-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
-@media (min-width: 400px) { .ledger-filters-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 340px) { .ledger-filters-grid { grid-template-columns: 1fr 1fr; } }
 .ledger-filters-grid .search-field { grid-column: 1 / -1; }
+@media (max-width: 639px) { .ledger-filters-grid select.input { padding-left: 12px; padding-right: 28px; font-size: 14px; text-overflow: ellipsis; } }
 @media (min-width: 1024px) { .ledger-filters-grid { grid-template-columns: 2fr 1fr 1fr; } .ledger-filters-grid .search-field { grid-column: auto; } }
 .search-field { position: relative; display: block; }
 .search-field svg.i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--secondary); pointer-events: none; }
@@ -486,13 +485,6 @@ main { width: 100%; max-width: 1280px; margin: 0 auto; flex: 1; padding: 24px 16
 .bar > div { height: 100%; border-radius: 999px; }
 /* ===== Layout "Sovereign Financial": greeting card, audit card, review status, brand accent ===== */
 .brand-ia { color: var(--primary-c); }
-.greeting { display: flex; flex-direction: column; gap: 14px; }
-.greeting-top { display: flex; align-items: center; gap: 12px; }
-.greeting-top .account-avatar, .greeting-top .avatar { width: 44px; height: 44px; flex: none; }
-.greeting-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.greeting-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.greeting-search .input { width: 100%; }
-@media (min-width: 768px) { .greeting { flex-direction: row; align-items: center; justify-content: space-between; } .greeting-top { flex: 0 1 320px; } .greeting-search { flex: 1 1 auto; max-width: 520px; } }
 .audit { display: flex; flex-direction: column; gap: 16px; }
 .audit .card-head { margin-bottom: 0; }
 .audit-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); font-size: 10px; line-height: 14px; font-weight: 700; }
@@ -1077,7 +1069,6 @@ const TOUR_KEY_PREFIX = "mf-tour-done";
 const tourKey = (scope) => `${TOUR_KEY_PREFIX}:${scope}`;
 const TOUR_STEPS = [
   // ---- Painel ----
-  { id: "greeting", path: "painel", sel: ".greeting", also: [], title: "Boas-vindas e busca", text: "No topo do Painel você vê quem está usando o app e onde seus dados ficam guardados (só neste aparelho ou na sua conta). A busca encontra qualquer lançamento pelo nome, pelo valor ou pela categoria, e o botão Filtros abre o extrato completo.", example: "Ex.: digite “mercado” ou “45,90” e toque em buscar para ver só esses lançamentos." },
   { id: "balance", path: "painel", sel: '[data-tour-step="1"]', also: ['[data-act="toggle-values"]'], title: "Seu saldo do mês", text: "Os quadros mostram quanto entrou, quanto saiu, o saldo e o que ainda está previsto para o mês. Toque no ícone de olho no topo para esconder todos os valores quando estiver em um lugar público.", example: "Ex.: com o olho fechado, todos os valores aparecem como R$ •••••." },
   { id: "new", path: "painel", sel: '[data-tour-step="2"]', also: [], title: "Novo lançamento", text: "Este botão registra um gasto ou uma entrada em segundos. Escolha Despesa ou Receita, digite o valor (os números entram como numa maquininha: 5230 vira 52,30), a descrição, a categoria e a data. Marque Pago ou Pendente e, se quiser, anexe a foto do comprovante ou fale o lançamento no microfone.", example: "Ex.: descrição “Mercado”, valor 145,50 e a categoria Alimentação." },
   { id: "flow", path: "painel", sel: '[data-tour-step="4"]', also: [], title: "Fluxo de caixa", text: "O gráfico compara o que entrou e o que saiu. Em “Mensal” você vê os últimos 6 meses; em “Semanal”, cada semana do mês escolhido (de segunda a domingo). Toque numa coluna para ler os valores exatos.", example: "Ex.: troque entre “Mensal” e “Semanal” para achar a semana em que você mais gastou." },
@@ -4506,27 +4497,6 @@ function onLedgerSearch(value) {
 
 // Greeting card of the Painel: who is signed in, where the data lives, a search that opens the ledger and a filters shortcut.
 const firstName = () => { const n = (isGoogle() && sync.name) || ""; return n && n !== sync.email ? n.split(/\s+/)[0] : ""; };
-function greetingCard(m) {
-  const who = firstName();
-  const where = !sync ? `<span class="badge b-neutral">Só neste aparelho</span>` : `<span class="badge b-success">${isGoogle() ? "Drive ativo" : "GitHub ativo"}</span>`;
-  return `<section class="card greeting" aria-label="Boas-vindas">
-    <div class="greeting-top">${sync ? accountAvatar() : `<span class="row-icon" style="color:var(--primary);width:44px;height:44px">${icon("user")}</span>`}
-      <div class="greeting-text"><span class="metric-label">Bem-vindo de volta</span><h2 class="h-card truncate">${who ? `Olá, ${esc(who)}!` : "Olá!"}</h2></div>${where}</div>
-    <form class="greeting-search" id="home-search" action="javascript:void 0" role="search">
-      <label class="search-field"><span class="sr-only">Buscar despesa, categoria ou data</span>${icon("search")}<input class="input" type="search" id="home-search-input" placeholder="Buscar lançamentos…" enterkeyhint="search" autocomplete="off"></label>
-      <a class="btn btn-secondary" href="${href("lancamentos", { mes: m })}" aria-label="Abrir filtros do extrato">${icon("filter")} Filtros</a>
-    </form>
-  </section>`;
-}
-/** The main tasks one tap away (hidden on wide screens, where the page header and the side menu already have them). */
-function quickActions() {
-  return `<nav class="quick" aria-label="Atalhos principais">
-    <button type="button" class="q-main" data-act="new-tx"><span class="q-ic">${icon("plus")}</span>Gasto</button>
-    <button type="button" data-act="new-tx" data-type="INCOME"><span class="q-ic">${icon("down")}</span>Entrada</button>
-    <a href="${href("calendario")}"><span class="q-ic">${icon("calendarDays")}</span>Calendário</a>
-    <a href="${href("viagens")}"><span class="q-ic">${icon("plane")}</span>Viagens</a>
-  </nav>`;
-}
 // "Auditoria & Ritmo Mensal": how much of the month is already paid, the safe margin, the top categories and the week.
 function auditCard(m, { list, s, dist, shares, margin }) {
   const counts = auditCounts(list), paid = wholePercent(s.expensePaid, s.expense), safe = wholePercent(Math.max(0, margin.safeCents), s.income);
@@ -4591,8 +4561,6 @@ function viewPainel(r) {
       `${monthPicker("painel", m)}<span class="actions desk-only"><button class="btn btn-income btn-sm" data-act="new-tx" data-type="INCOME">${icon("down")} Nova entrada</button><button class="btn btn-secondary btn-sm" data-act="new-rec"><span class="t-primary" style="display:flex">${icon("calendar")}</span> Cadastrar fixo</button><button class="btn btn-primary btn-sm" data-act="new-tx">${icon("plusCircle")} Novo gasto</button></span>`)}
     ${welcome}
     ${inboxNotice()}
-    ${greetingCard(m)}
-    ${quickActions()}
     <section class="grid-kpi kpi-group" aria-label="Resumo do mês" data-tour-step="1">
       ${metric({ label: "Entradas no mês", ic: "down", chip: "background:var(--success-c);color:var(--success)", cents: s.income, valueCls: "t-income",
         pill: delta !== null ? pill("background:var(--success-c);color:var(--success)", delta >= 0 ? "trendUp" : "trendDown", `${delta >= 0 ? "+" : ""}${fmtPct(delta)} vs. anterior`) : s.incomePending ? pill("background:var(--c);color:var(--secondary)", "", `${amountHtml(s.incomePending, "a receber")} a receber`) : "",
@@ -6971,7 +6939,6 @@ document.addEventListener("click", (e) => {
   if (actions[act]) { e.preventDefault(); actions[act](); }
 });
 document.addEventListener("submit", (e) => {
-  if (e.target.id === "home-search") { e.preventDefault(); const q = document.getElementById("home-search-input").value.trim(); location.hash = href("lancamentos", { mes: route().month, busca: q }); return; }
   if (e.target.id === "modal") { e.preventDefault(); modalSubmit?.(); }
 });
 document.addEventListener("keydown", (e) => {
