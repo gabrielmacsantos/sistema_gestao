@@ -3374,12 +3374,14 @@ function loadPicker() {
   }));
 }
 /** Lets the person hand the app the shared file (Drive's file permission only reaches files the app made or was given). Null: cancelled or not configured. */
-async function wsPickFile() {
+async function wsPickFile(fileId) {
   if (!GOOGLE_API_KEY) return null;
   await loadPicker();
   const access = await googleAccess();
   return new Promise((resolve) => {
-    const view = new window.google.picker.DocsView().setMimeTypes("application/json").setIncludeFolders(false);
+    // With the invitation's file id the picker shows only that file; otherwise it lists what others shared (the default view is "My Drive" only).
+    const view = new window.google.picker.DocsView().setIncludeFolders(false);
+    if (fileId) view.setFileIds(fileId); else view.setMimeTypes("application/json").setOwnedByMe(false);
     new window.google.picker.PickerBuilder().addView(view).setOAuthToken(access).setDeveloperKey(GOOGLE_API_KEY).setAppId(GOOGLE_PROJECT_NUMBER)
       .setCallback((d) => {
         if (d.action === window.google.picker.Action.PICKED) resolve(d.docs[0].id);
@@ -3394,9 +3396,10 @@ async function wsJoin(code) {
     try { remote = await readWorkspaceFile(id); } catch (e) { if (!(e.notFound || e.forbidden)) throw e; }
   } else if (String(code).trim()) throw new Error("Esse código não parece válido. Cole o código ou o link que você recebeu.");
   if (!remote) {
-    id = await wsPickFile();
+    id = (await wsPickFile(id)) || null;
     if (!id) throw new Error(GOOGLE_API_KEY ? "Não foi possível abrir o painel. Confira se o convite foi enviado para este e-mail Google e tente de novo." : "O Google não liberou o painel para o app (falta a chave do seletor de arquivos). Avise o administrador do app.");
-    remote = await readWorkspaceFile(id);
+    try { remote = await readWorkspaceFile(id); }
+    catch (e) { throw e.notFound || e.forbidden ? new Error(`Este painel não está liberado para ${sync.email}. Entre com o e-mail que recebeu o convite.`) : e; }
   }
   if (readWsList().some((w) => w.id === id)) throw new Error("Você já está neste painel.");
   const me = wsMe(), now = Date.now();
