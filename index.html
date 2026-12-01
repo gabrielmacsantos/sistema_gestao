@@ -3107,7 +3107,7 @@ function loadGis() {
 function googleError(type) {
   if (type === "popup_closed" || type === "access_denied") return Object.assign(new Error("Login com o Google cancelado. Quando quiser, é só tentar de novo."), { cancelled: true });
   if (type === "popup_failed_to_open") return new Error("O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente de novo.");
-  return new Error("Não foi possível entrar com o Google. Tente de novo em instantes.");
+  return Object.assign(new Error("Não foi possível entrar com o Google. Tente de novo em instantes."), { detail: String(type || "") });
 }
 // In the app, Android hands out access tokens without an expiry; keep each for a while and let a
 // 401 or this deadline fetch a new one silently (the person already granted the app folder).
@@ -3410,13 +3410,13 @@ async function wsInvite(email) {
   if (state.members.some((m) => m.email.toLowerCase() === mail)) throw new Error("Essa pessoa já está no painel.");
   const code = wsMakeCode(activeWs.id);
   // The branded e-mail goes out from the administrator's own Gmail; without that permission Drive's plain notification is the fallback.
-  let viaGmail = true;
-  try { await ensureMailAccess(); } catch { viaGmail = false; }
+  let viaGmail = true, mailWhy = "";
+  try { await ensureMailAccess(); } catch (e) { viaGmail = false; mailWhy = e.detail || e.message || ""; }
   const notify = viaGmail ? "sendNotificationEmail=false" : `sendNotificationEmail=true&emailMessage=${encodeURIComponent(wsInviteMessage(activeWs.name, code))}`;
   await drive(`/files/${encodeURIComponent(activeWs.id)}/permissions?${notify}&fields=id`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "user", role: "writer", emailAddress: mail }),
   });
-  if (!viaGmail) return;
+  if (!viaGmail) return { plain: true, why: mailWhy };
   try {
     const inviterName = wsFirstName(sync.name) || sync.email;
     await gmailSend(wsMimeMessage({ to: mail, subject: `${inviterName} convidou você para o painel “${activeWs.name}”`, html: wsInviteMailHtml({ panelName: activeWs.name, inviterName, code }), text: wsInviteMessage(activeWs.name, code), boundary: `mf${uid().replace(/-/g, "")}` }));
@@ -6830,7 +6830,7 @@ document.addEventListener("click", (e) => {
     "ws-invite": async () => {
       const box = document.getElementById("ws-invite-email"); if (!box) return;
       el.disabled = true;
-      try { await ensureFileAccess(); await wsInvite(box.value); box.value = ""; toast("Convite enviado. A pessoa receberá um e-mail do Google."); wsPaintPending(); }
+      try { await ensureFileAccess(); const sent = await wsInvite(box.value); box.value = ""; toast(sent?.plain ? `Convite enviado pelo e-mail simples do Google. O e-mail bonito precisa da permissão de envio (${String(sent.why).slice(0, 80) || "negada"}).` : "Convite enviado por e-mail. A pessoa já pode abrir o link."); wsPaintPending(); }
       catch (e) { toast(e.message); } finally { el.disabled = false; }
     },
     "ws-copy-code": () => navigator.clipboard?.writeText(wsInviteWebLink(wsMakeCode(activeWs.id))).then(() => toast("Link do convite copiado (novo a cada toque). Só abre para quem você convidou pelo e-mail."), () => toast("Não foi possível copiar. Tente de novo.")),
